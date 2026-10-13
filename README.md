@@ -75,6 +75,13 @@ fvm flutter run --dart-define-from-file=env.local.json
 
 Sans fichier d'environnement, l'application démarre en **mode démo** (vitrine seule).
 
+Sur un téléphone Android branché en USB, `127.0.0.1` désigne le téléphone : rediriger d'abord le port vers le Mac (à refaire après chaque rebranchement) :
+
+```bash
+adb reverse tcp:55421 tcp:55421
+fvm flutter run --dart-define-from-file=env.local.json
+```
+
 Back-office en local : créer `backoffice/assets/config.js` avec `http://127.0.0.1:55421`, puis `cd backoffice && python3 -m http.server 8093` et ouvrir http://localhost:8093.
 
 ## Mise en production
