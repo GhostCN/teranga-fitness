@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/router.dart';
 import '../../app/theme.dart';
 import '../../core/config.dart';
+import '../../core/saisie_telephone.dart';
 import '../../core/liens.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
@@ -49,7 +50,7 @@ class _ConnexionPageState extends ConsumerState<ConnexionPage> {
         final r = await sb.auth.signUp(
           email: _email.text.trim(),
           password: _mdp.text,
-          data: {'nom': _nom.text.trim(), 'telephone': _tel.text.replaceAll(' ', '')},
+          data: {'nom': _nom.text.trim(), 'telephone': chiffresTelephone(_tel.text)},
         );
         if (r.session == null && mounted) {
           // Confirmation par e-mail activée dans Supabase
@@ -130,6 +131,7 @@ class _ConnexionPageState extends ConsumerState<ConnexionPage> {
                         child: TextFormField(
                           controller: _tel,
                           keyboardType: TextInputType.phone,
+                          inputFormatters: const [FormatTelephoneSN()],
                           autofillHints: const [AutofillHints.telephoneNumberNational],
                           decoration: const InputDecoration(hintText: '77 123 45 67'),
                           validator: (v) {
@@ -146,6 +148,8 @@ class _ConnexionPageState extends ConsumerState<ConnexionPage> {
                 TextFormField(
                   controller: _email,
                   keyboardType: TextInputType.emailAddress,
+                  // En connexion, un numéro saisi est espacé automatiquement (77 123 45 67)
+                  inputFormatters: _inscription ? null : const [FormatIdentifiant()],
                   autofillHints: _inscription ? const [AutofillHints.email] : const [AutofillHints.username],
                   decoration: InputDecoration(
                     hintText: _inscription ? 'moussa.diop@gmail.com' : 'moussa.diop@gmail.com ou 77 123 45 67',

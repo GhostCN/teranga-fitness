@@ -1,7 +1,7 @@
 // Pages de gestion : paiements, membres, formules, équipe, réglages
 import {
-  $, $$, aujourdhui, dateCourte, demander, e, exporterCsv, fcfa, heure, initiales, isoJour, joursEntre,
-  lienWhatsApp, messageErreur, moyens, nombre, sb, telephone, toast,
+  $, $$, aujourdhui, chiffresTelephone, dateCourte, demander, e, espacerTelephone, exporterCsv, fcfa, heure, initiales,
+  isoJour, joursEntre, lienWhatsApp, messageErreur, moyens, nombre, saisieTelephone, sb, telephone, toast,
 } from './outils.js';
 
 const charge = '<div class="squelette"></div>';
@@ -365,7 +365,7 @@ export async function pageReglages(racine) {
   $('#form').innerHTML = `<form class="formulaire" id="f">
     <div><label class="libelle">Nom de la salle</label><input class="champ" name="nom_salle" required value="${e(s.nom_salle)}"></div>
     <div><label class="libelle">Slogan</label><input class="champ" name="slogan" value="${e(s.slogan)}"></div>
-    <div><label class="libelle">WhatsApp de l’accueil</label><input class="champ" name="whatsapp" required value="${e(s.whatsapp)}" placeholder="221770000000"></div>
+    <div><label class="libelle">WhatsApp de l’accueil (+221)</label><input class="champ" name="whatsapp" required inputmode="tel" value="${e(espacerTelephone(chiffresTelephone(s.whatsapp)))}" placeholder="77 820 40 40"></div>
     <div><label class="libelle">Capacité de la salle (personnes)</label><input class="champ" type="number" min="1" name="capacite" value="${s.capacite}"></div>
     <div class="plein"><label class="libelle">Adresse</label><input class="champ" name="adresse" value="${e(s.adresse || '')}"></div>
     <div><label class="libelle">Horaires (une ligne par plage)</label><textarea class="champ" rows="4" name="horaires">${e(s.horaires.join('\n'))}</textarea></div>
@@ -375,6 +375,7 @@ export async function pageReglages(racine) {
     <p class="discret plein" style="margin:0;font-size:13px">Les boutons Wave et Orange Money n’apparaissent sur la carte des membres que si ces champs sont remplis.</p>
     <div class="plein"><button class="btn lime">Enregistrer les réglages</button></div>
   </form>`;
+  saisieTelephone($('#f [name=whatsapp]'));
   $('#f').addEventListener('submit', async (ev) => {
     ev.preventDefault();
     const v = Object.fromEntries(new FormData(ev.target));
@@ -384,7 +385,7 @@ export async function pageReglages(racine) {
       .update({
         nom_salle: v.nom_salle.trim(),
         slogan: v.slogan.trim(),
-        whatsapp: v.whatsapp.replace(/\D/g, ''),
+        whatsapp: `221${chiffresTelephone(v.whatsapp)}`,
         capacite: Number(v.capacite),
         adresse: v.adresse.trim() || null,
         horaires: lignes(v.horaires),

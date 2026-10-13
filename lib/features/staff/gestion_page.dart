@@ -8,6 +8,7 @@ import '../../app/router.dart';
 import '../../app/theme.dart';
 import '../../core/config.dart';
 import '../../core/format.dart';
+import '../../core/saisie_telephone.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../../widgets/ui.dart';
@@ -688,7 +689,7 @@ class _ReglagesPageState extends ConsumerState<_ReglagesPage> {
     _rempli = true;
     _c['nom_salle']!.text = r.nomSalle;
     _c['slogan']!.text = r.slogan;
-    _c['whatsapp']!.text = r.whatsapp;
+    _c['whatsapp']!.text = espacerTelephone(chiffresTelephone(r.whatsapp));
     _c['capacite']!.text = '${r.capacite}';
     _c['adresse']!.text = r.adresse ?? '';
     _c['horaires']!.text = r.horaires.join('\n');
@@ -705,7 +706,7 @@ class _ReglagesPageState extends ConsumerState<_ReglagesPage> {
       await Depot.majReglages({
         'nom_salle': _c['nom_salle']!.text.trim(),
         'slogan': _c['slogan']!.text.trim(),
-        'whatsapp': _c['whatsapp']!.text.replaceAll(RegExp(r'\D'), ''),
+        'whatsapp': '221${chiffresTelephone(_c['whatsapp']!.text)}',
         'capacite': int.tryParse(_c['capacite']!.text) ?? 120,
         'adresse': optionnel('adresse'),
         'horaires': lignes('horaires'),
@@ -728,7 +729,15 @@ class _ReglagesPageState extends ConsumerState<_ReglagesPage> {
     }
   }
 
-  Widget _champ(String cle, String label, {int lignes = 1, TextInputType? clavier, String? aide}) => Padding(
+  Widget _champ(
+    String cle,
+    String label, {
+    int lignes = 1,
+    TextInputType? clavier,
+    String? aide,
+    List<TextInputFormatter>? formats,
+    String? prefixe,
+  }) => Padding(
     padding: const EdgeInsets.only(bottom: 14),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -740,7 +749,8 @@ class _ReglagesPageState extends ConsumerState<_ReglagesPage> {
           minLines: lignes,
           maxLines: lignes == 1 ? 1 : lignes + 2,
           keyboardType: clavier,
-          decoration: InputDecoration(hintText: aide),
+          inputFormatters: formats,
+          decoration: InputDecoration(hintText: aide, prefixText: prefixe),
         ),
       ],
     ),
@@ -760,7 +770,14 @@ class _ReglagesPageState extends ConsumerState<_ReglagesPage> {
                 children: [
                   _champ('nom_salle', 'Nom de la salle'),
                   _champ('slogan', 'Slogan'),
-                  _champ('whatsapp', 'WhatsApp de l’accueil', clavier: TextInputType.phone, aide: '221770000000'),
+                  _champ(
+                    'whatsapp',
+                    'WhatsApp de l’accueil',
+                    clavier: TextInputType.phone,
+                    aide: '77 820 40 40',
+                    formats: const [FormatTelephoneSN()],
+                    prefixe: '+221  ',
+                  ),
                   _champ('capacite', 'Capacité (personnes)', clavier: TextInputType.number),
                   _champ('adresse', 'Adresse'),
                   _champ('horaires', 'Horaires (une ligne par plage)', lignes: 3),

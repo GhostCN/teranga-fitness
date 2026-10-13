@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/router.dart';
 import '../../app/theme.dart';
 import '../../core/config.dart';
+import '../../core/saisie_telephone.dart';
 import '../../core/format.dart';
 import '../../core/liens.dart';
 import '../../data/models.dart';
@@ -35,7 +36,7 @@ class _ProfilPageState extends ConsumerState<ProfilPage> {
   Future<void> _enregistrer(Profil p) async {
     setState(() => _enregistrement = true);
     try {
-      await Depot.majProfil(p.id, nom: _nom.text.trim(), telephone: _tel.text.replaceAll(RegExp(r'\D'), ''));
+      await Depot.majProfil(p.id, nom: _nom.text.trim(), telephone: chiffresTelephone(_tel.text));
       ref.invalidate(profilProvider);
       if (mounted) afficherMessage(context, 'Modifications enregistrées');
     } catch (e) {
@@ -56,7 +57,7 @@ class _ProfilPageState extends ConsumerState<ProfilPage> {
     if (_profilCharge != p.id) {
       _profilCharge = p.id;
       _nom.text = p.nom;
-      _tel.text = p.telephone ?? '';
+      _tel.text = espacerTelephone(chiffresTelephone(p.telephone ?? ''));
     }
 
     final jour = aujourdhui();
@@ -164,6 +165,7 @@ class _ProfilPageState extends ConsumerState<ProfilPage> {
                 TextField(
                   controller: _tel,
                   keyboardType: TextInputType.phone,
+                  inputFormatters: const [FormatTelephoneSN()],
                   decoration: const InputDecoration(prefixIcon: Icon(Icons.phone_outlined), hintText: '77 123 45 67'),
                 ),
                 const SizedBox(height: 14),

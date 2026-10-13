@@ -1,6 +1,6 @@
 // Back-office : connexion (admins uniquement) et navigation entre les pages
 import { pageEquipe, pageFormules, pageMembres, pagePaiements, pageReglages } from './gestion.js';
-import { $, $$, e, messageErreur, sb } from './outils.js';
+import { $, $$, e, messageErreur, saisieTelephone, sb } from './outils.js';
 import { pagePlanning } from './planning.js';
 import { pageTableau } from './tableau.js';
 
@@ -87,5 +87,6 @@ $('#deconnexion').addEventListener('click', async (ev) => {
   await sb.auth.signOut();
 });
 
+saisieTelephone($('#email'), { identifiant: true });
 window.addEventListener('hashchange', router);
 demarrer();

@@ -41,6 +41,29 @@ export function telephone(t) {
   return c.length === 9 ? `+221 ${c.slice(0, 2)} ${c.slice(2, 5)} ${c.slice(5, 7)} ${c.slice(7)}` : t;
 }
 
+// Saisie des numéros au format sénégalais « 77 123 45 67 » (2-3-2-2), espacés pendant la frappe
+export const chiffresTelephone = (t) => {
+  let c = String(t || '').replace(/\D/g, '');
+  if (c.length > 9 && c.startsWith('221')) c = c.slice(3);
+  return c.slice(0, 9);
+};
+export const espacerTelephone = (c) => c.replace(/^(\d{2})(\d{0,3})(\d{0,2})(\d{0,2}).*/, (_, a, b, d, f) => [a, b, d, f].filter(Boolean).join(' ')) || c;
+
+/** Formate un champ pendant la frappe ; `identifiant` : laisse le texte libre dès qu'il ressemble à un e-mail */
+export function saisieTelephone(input, { identifiant = false } = {}) {
+  input.addEventListener('input', () => {
+    const v = input.value;
+    if (identifiant && /[^\d\s+\-().]/.test(v)) return;
+    const pos = input.selectionEnd ?? v.length;
+    const avant = chiffresTelephone(v.slice(0, pos)).length;
+    const texte = espacerTelephone(chiffresTelephone(v));
+    input.value = texte;
+    let p = 0;
+    for (let vus = 0; p < texte.length && vus < avant; p++) if (texte[p] !== ' ') vus++;
+    input.setSelectionRange(p, p);
+  });
+}
+
 export function lienWhatsApp(tel, message) {
   const c = (tel || '').replace(/\D/g, '');
   return `https://wa.me/${c.length === 9 ? `221${c}` : c}?text=${encodeURIComponent(message)}`;

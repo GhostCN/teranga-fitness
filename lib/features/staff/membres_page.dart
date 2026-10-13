@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/router.dart';
 import '../../app/theme.dart';
 import '../../core/format.dart';
+import '../../core/saisie_telephone.dart';
 import '../../core/liens.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
@@ -176,6 +177,7 @@ class _MembresPageState extends ConsumerState<MembresPage> {
                   controller: tel,
                   autofocus: true,
                   keyboardType: TextInputType.phone,
+                  inputFormatters: const [FormatTelephoneSN()],
                   decoration: const InputDecoration(prefixText: '+221  ', hintText: '77 123 45 67'),
                 ),
                 const SizedBox(height: 16),
