@@ -41,20 +41,10 @@ create trigger on_auth_user_created
   after insert on auth.users
   for each row execute function public.handle_new_user();
 
--- Un membre ne peut modifier que son nom et son téléphone, pas son rôle
-create or replace function public.protect_profile()
-returns trigger language plpgsql security definer set search_path = public as $$
-begin
-  if not is_staff() and (new.role <> old.role or new.qr_token <> old.qr_token) then
-    raise exception 'Modification non autorisée';
-  end if;
-  return new;
-end;
-$$;
-
-create trigger profiles_protect
-  before update on public.profiles
-  for each row execute function public.protect_profile();
+-- Un membre ne peut modifier que son nom et son téléphone (droits par colonne).
+-- Le rôle et le QR code ne changent que via l'éditeur SQL ou les fonctions ci-dessous.
+revoke update on public.profiles from anon, authenticated;
+grant update (nom, telephone) on public.profiles to authenticated;
 
 -- ---------------------------------------------------------------------
 -- Réglages de la salle (une seule ligne), affichés sur la vitrine
@@ -281,4 +271,9 @@ create policy "réservations : soi ou équipe" on public.reservations
 create policy "passages : soi ou équipe" on public.passages
   for select using (membre_id = auth.uid() or is_staff());
 
-grant select on public.planning to anon, authenticated;
+-- Droits d'accès via l'API (Supabase ne les accorde plus automatiquement) ;
+-- les politiques RLS ci-dessus restreignent ensuite les lignes visibles.
+grant select on public.settings, public.formules, public.cours, public.planning to anon, authenticated;
+grant select on public.profiles, public.abonnements, public.reservations, public.passages to authenticated;
+grant update on public.settings, public.abonnements to authenticated;
+grant insert, update, delete on public.formules, public.cours to authenticated;

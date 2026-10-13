@@ -1,0 +1,311 @@
+// Modèles lus depuis Supabase (voir supabase/migrations)
+
+typedef Json = Map<String, dynamic>;
+
+DateTime? _date(Object? v) => v == null ? null : DateTime.parse(v as String);
+
+class Profil {
+  final String id;
+  final String nom;
+  final String? telephone;
+  final String role;
+  final String qrToken;
+  final String numero;
+  final DateTime creeLe;
+
+  const Profil({
+    required this.id,
+    required this.nom,
+    required this.telephone,
+    required this.role,
+    required this.qrToken,
+    required this.numero,
+    required this.creeLe,
+  });
+
+  bool get estStaff => role == 'staff' || role == 'admin';
+
+  factory Profil.fromJson(Json j) => Profil(
+    id: j['id'] as String,
+    nom: (j['nom'] as String?) ?? '',
+    telephone: j['telephone'] as String?,
+    role: j['role'] as String,
+    qrToken: j['qr_token'] as String,
+    numero: (j['numero'] as String?) ?? '',
+    creeLe: DateTime.parse(j['created_at'] as String),
+  );
+}
+
+class Formule {
+  final String id;
+  final String nom;
+  final String? description;
+  final int dureeJours;
+  final int prix;
+
+  const Formule({required this.id, required this.nom, this.description, required this.dureeJours, required this.prix});
+
+  factory Formule.fromJson(Json j) => Formule(
+    id: j['id'] as String,
+    nom: j['nom'] as String,
+    description: j['description'] as String?,
+    dureeJours: j['duree_jours'] as int,
+    prix: j['prix'] as int,
+  );
+
+  String get dureeLisible => switch (dureeJours) {
+    1 => 'par passage',
+    7 => '7 jours',
+    30 => '/ mois',
+    90 => 'pour 3 mois',
+    365 => 'pour 1 an',
+    _ => '$dureeJours jours',
+  };
+}
+
+class Abonnement {
+  final String id;
+  final DateTime debut;
+  final DateTime fin;
+  final int montant;
+  final String moyenPaiement;
+  final String formule;
+
+  const Abonnement({
+    required this.id,
+    required this.debut,
+    required this.fin,
+    required this.montant,
+    required this.moyenPaiement,
+    required this.formule,
+  });
+
+  factory Abonnement.fromJson(Json j) => Abonnement(
+    id: j['id'] as String,
+    debut: DateTime.parse(j['debut'] as String),
+    fin: DateTime.parse(j['fin'] as String),
+    montant: j['montant'] as int,
+    moyenPaiement: j['moyen_paiement'] as String,
+    formule: ((j['formules'] as Json?)?['nom'] as String?) ?? 'Formule',
+  );
+}
+
+class Cours {
+  final String id;
+  final String titre;
+  final String? coach;
+  final String? salle;
+  final String categorie;
+  final DateTime debut;
+  final int dureeMin;
+  final int capacite;
+  final int placesRestantes;
+
+  const Cours({
+    required this.id,
+    required this.titre,
+    this.coach,
+    this.salle,
+    required this.categorie,
+    required this.debut,
+    required this.dureeMin,
+    required this.capacite,
+    required this.placesRestantes,
+  });
+
+  DateTime get fin => debut.add(Duration(minutes: dureeMin));
+  int get inscrits => capacite - placesRestantes;
+  bool get complet => placesRestantes <= 0;
+
+  factory Cours.fromJson(Json j) => Cours(
+    id: j['id'] as String,
+    titre: j['titre'] as String,
+    coach: j['coach'] as String?,
+    salle: j['salle'] as String?,
+    categorie: (j['categorie'] as String?) ?? 'autre',
+    debut: DateTime.parse(j['debut'] as String).toLocal(),
+    dureeMin: j['duree_min'] as int,
+    capacite: j['capacite'] as int,
+    placesRestantes: j['places_restantes'] as int,
+  );
+}
+
+class Coach {
+  final String nom;
+  final String specialite;
+  const Coach(this.nom, this.specialite);
+}
+
+class Reglages {
+  final String nomSalle;
+  final String slogan;
+  final String whatsapp;
+  final String? adresse;
+  final List<String> horaires;
+  final int capacite;
+  final List<Coach> coachs;
+  final String? lienWave;
+  final String? codeOm;
+
+  const Reglages({
+    required this.nomSalle,
+    required this.slogan,
+    required this.whatsapp,
+    this.adresse,
+    required this.horaires,
+    required this.capacite,
+    required this.coachs,
+    this.lienWave,
+    this.codeOm,
+  });
+
+  static const parDefaut = Reglages(
+    nomSalle: 'Teranga Fitness',
+    slogan: 'L’énergie de Dakar, la force en toi',
+    whatsapp: '221778204040',
+    adresse: 'Route des Almadies, Dakar',
+    horaires: ['Lundi – Vendredi : 06:00 – 22:00', 'Samedi – Dimanche : 08:00 – 20:00'],
+    capacite: 120,
+    coachs: [Coach('Moussa Diop', 'Force & Hyrox'), Coach('Fatou Ndiaye', 'Cardio & Mobilité')],
+  );
+
+  factory Reglages.fromJson(Json j) => Reglages(
+    nomSalle: j['nom_salle'] as String,
+    slogan: j['slogan'] as String,
+    whatsapp: j['whatsapp'] as String,
+    adresse: j['adresse'] as String?,
+    horaires: List<String>.from(j['horaires'] as List),
+    capacite: (j['capacite'] as int?) ?? 120,
+    coachs: [
+      for (final c in (j['coachs'] as List? ?? const []))
+        Coach((c as Json)['nom'] as String, (c['specialite'] as String?) ?? ''),
+    ],
+    lienWave: j['lien_wave'] as String?,
+    codeOm: j['code_om'] as String?,
+  );
+}
+
+/// Membre vu par l'équipe, avec la fin et la formule de son dernier abonnement
+class MembreStaff {
+  final String id;
+  final String nom;
+  final String? telephone;
+  final String numero;
+  final String role;
+  final DateTime? fin;
+  final String? formule;
+
+  const MembreStaff({
+    required this.id,
+    required this.nom,
+    this.telephone,
+    required this.numero,
+    required this.role,
+    this.fin,
+    this.formule,
+  });
+
+  factory MembreStaff.fromJson(Json j) {
+    final abos =
+        [for (final a in (j['abonnements'] as List? ?? const [])) a as Json].where((a) => a['annule'] != true).toList()
+          ..sort((a, b) => (b['fin'] as String).compareTo(a['fin'] as String));
+    final dernier = abos.isEmpty ? null : abos.first;
+    return MembreStaff(
+      id: j['id'] as String,
+      nom: (j['nom'] as String?) ?? '',
+      telephone: j['telephone'] as String?,
+      numero: (j['numero'] as String?) ?? '',
+      role: j['role'] as String,
+      fin: _date(dernier?['fin']),
+      formule: (dernier?['formules'] as Json?)?['nom'] as String?,
+    );
+  }
+}
+
+class Passage {
+  final int id;
+  final bool autorise;
+  final String? motif;
+  final String? formule;
+  final DateTime date;
+  final String? nom;
+
+  const Passage({required this.id, required this.autorise, this.motif, this.formule, required this.date, this.nom});
+
+  factory Passage.fromJson(Json j) => Passage(
+    id: j['id'] as int,
+    autorise: j['autorise'] as bool,
+    motif: j['motif'] as String?,
+    formule: j['formule'] as String?,
+    date: DateTime.parse(j['created_at'] as String).toLocal(),
+    nom: (j['profiles'] as Json?)?['nom'] as String?,
+  );
+}
+
+/// Réponse de la fonction valider_acces
+class ResultatScan {
+  final bool autorise;
+  final String? motif;
+  final String? membreId;
+  final String? nom;
+  final String? numero;
+  final String? telephone;
+  final DateTime? fin;
+  final String? formule;
+  final int seancesMois;
+
+  const ResultatScan({
+    required this.autorise,
+    this.motif,
+    this.membreId,
+    this.nom,
+    this.numero,
+    this.telephone,
+    this.fin,
+    this.formule,
+    this.seancesMois = 0,
+  });
+
+  factory ResultatScan.fromJson(Json j) => ResultatScan(
+    autorise: j['autorise'] as bool,
+    motif: j['motif'] as String?,
+    membreId: j['membre_id'] as String?,
+    nom: j['nom'] as String?,
+    numero: j['numero'] as String?,
+    telephone: j['telephone'] as String?,
+    fin: _date(j['fin']),
+    formule: j['formule'] as String?,
+    seancesMois: (j['seances_mois'] as int?) ?? 0,
+  );
+}
+
+class Inscrit {
+  final String membreId;
+  final String nom;
+  final String? telephone;
+  final DateTime? presentLe;
+
+  const Inscrit({required this.membreId, required this.nom, this.telephone, this.presentLe});
+
+  factory Inscrit.fromJson(Json j) => Inscrit(
+    membreId: j['membre_id'] as String,
+    nom: ((j['profiles'] as Json?)?['nom'] as String?) ?? 'Membre',
+    telephone: (j['profiles'] as Json?)?['telephone'] as String?,
+    presentLe: j['present_at'] == null ? null : DateTime.parse(j['present_at'] as String).toLocal(),
+  );
+}
+
+const moyensPaiement = {
+  'wave': 'Wave',
+  'orange_money': 'Orange Money',
+  'especes': 'Espèces',
+  'carte': 'Carte bancaire',
+};
+
+const categoriesCours = {
+  'cardio': 'Cardio',
+  'musculation': 'Musculation',
+  'combat': 'Combat',
+  'mobilite': 'Mobilité',
+  'autre': 'Autre',
+};

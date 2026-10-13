@@ -1,0 +1,132 @@
+// Navigation : vitrine publique, espace membre et espace équipe (onglets)
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../data/models.dart';
+import '../data/providers.dart';
+import '../features/auth/connexion_page.dart';
+import '../features/membre/carte_page.dart';
+import '../features/membre/planning_page.dart';
+import '../features/membre/profil_page.dart';
+import '../features/staff/cours_page.dart';
+import '../features/staff/encaissement_page.dart';
+import '../features/staff/membres_page.dart';
+import '../features/staff/resultat_scan_page.dart';
+import '../features/staff/scanner_page.dart';
+import '../features/vitrine/vitrine_page.dart';
+import 'theme.dart';
+
+abstract final class Routes {
+  static const vitrine = '/';
+  static const connexion = '/connexion';
+  static const carte = '/membre/carte';
+  static const planning = '/membre/planning';
+  static const profil = '/membre/profil';
+  static const accueilStaff = '/staff/accueil';
+  static const membres = '/staff/membres';
+  static const cours = '/staff/cours';
+  static const resultatScan = '/staff/resultat';
+  static const encaissement = '/staff/encaisser';
+
+  static String espace(Profil? p) => p?.estStaff == true ? accueilStaff : carte;
+}
+
+final _racine = GlobalKey<NavigatorState>();
+
+final routerProvider = Provider<GoRouter>((ref) {
+  // Recalcule les redirections quand la session ou le profil change
+  final rafraichir = ValueNotifier(0);
+  ref.listen(profilProvider, (_, __) => rafraichir.value++);
+  ref.onDispose(rafraichir.dispose);
+
+  return GoRouter(
+    navigatorKey: _racine,
+    initialLocation: Routes.vitrine,
+    refreshListenable: rafraichir,
+    redirect: (context, state) {
+      final profil = ref.read(profilProvider);
+      if (profil.isLoading) return null;
+      final p = profil.value;
+      final chemin = state.matchedLocation;
+
+      if (chemin == Routes.connexion) return p != null ? Routes.espace(p) : null;
+      final protege = chemin.startsWith('/membre') || chemin.startsWith('/staff');
+      if (protege && p == null) return Routes.connexion;
+      if (chemin.startsWith('/staff') && p != null && !p.estStaff) return Routes.carte;
+      return null;
+    },
+    routes: [
+      GoRoute(path: Routes.vitrine, builder: (_, __) => const VitrinePage()),
+      GoRoute(
+        path: Routes.connexion,
+        builder: (_, s) => ConnexionPage(inscription: s.uri.queryParameters['mode'] == 'inscription'),
+      ),
+      StatefulShellRoute.indexedStack(
+        builder: (_, __, shell) => _Onglets(shell: shell, onglets: _ongletsMembre),
+        branches: [
+          StatefulShellBranch(routes: [GoRoute(path: Routes.carte, builder: (_, __) => const CartePage())]),
+          StatefulShellBranch(routes: [GoRoute(path: Routes.planning, builder: (_, __) => const PlanningPage())]),
+          StatefulShellBranch(routes: [GoRoute(path: Routes.profil, builder: (_, __) => const ProfilPage())]),
+        ],
+      ),
+      StatefulShellRoute.indexedStack(
+        builder: (_, __, shell) => _Onglets(shell: shell, onglets: _ongletsStaff),
+        branches: [
+          StatefulShellBranch(routes: [GoRoute(path: Routes.accueilStaff, builder: (_, __) => const ScannerPage())]),
+          StatefulShellBranch(routes: [GoRoute(path: Routes.membres, builder: (_, __) => const MembresPage())]),
+          StatefulShellBranch(routes: [GoRoute(path: Routes.cours, builder: (_, __) => const CoursStaffPage())]),
+        ],
+      ),
+      GoRoute(
+        parentNavigatorKey: _racine,
+        path: Routes.resultatScan,
+        builder: (_, s) => ResultatScanPage(resultat: s.extra! as ResultatScan),
+      ),
+      GoRoute(
+        parentNavigatorKey: _racine,
+        path: Routes.encaissement,
+        builder: (_, s) => EncaissementPage(membre: s.extra! as MembreStaff),
+      ),
+    ],
+  );
+});
+
+typedef _Onglet = ({IconData icone, IconData iconeActive, String label});
+
+const _ongletsMembre = <_Onglet>[
+  (icone: Icons.qr_code_2_rounded, iconeActive: Icons.qr_code_2_rounded, label: 'Ma carte'),
+  (icone: Icons.calendar_month_outlined, iconeActive: Icons.calendar_month_rounded, label: 'Planning'),
+  (icone: Icons.person_outline_rounded, iconeActive: Icons.person_rounded, label: 'Profil'),
+];
+
+const _ongletsStaff = <_Onglet>[
+  (icone: Icons.qr_code_scanner_rounded, iconeActive: Icons.qr_code_scanner_rounded, label: 'Accueil'),
+  (icone: Icons.group_outlined, iconeActive: Icons.group_rounded, label: 'Membres'),
+  (icone: Icons.calendar_month_outlined, iconeActive: Icons.calendar_month_rounded, label: 'Cours'),
+];
+
+class _Onglets extends StatelessWidget {
+  const _Onglets({required this.shell, required this.onglets});
+
+  final StatefulNavigationShell shell;
+  final List<_Onglet> onglets;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: shell,
+      bottomNavigationBar: DecoratedBox(
+        decoration: const BoxDecoration(border: Border(top: BorderSide(color: TF.bord))),
+        child: NavigationBar(
+          selectedIndex: shell.currentIndex,
+          onDestinationSelected: (i) => shell.goBranch(i, initialLocation: i == shell.currentIndex),
+          destinations: [
+            for (final o in onglets)
+              NavigationDestination(icon: Icon(o.icone), selectedIcon: Icon(o.iconeActive), label: o.label),
+          ],
+        ),
+      ),
+    );
+  }
+}

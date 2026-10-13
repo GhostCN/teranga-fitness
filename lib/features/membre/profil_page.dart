@@ -1,0 +1,271 @@
+// Profil du membre : informations personnelles, aide et déconnexion
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../app/router.dart';
+import '../../app/theme.dart';
+import '../../core/config.dart';
+import '../../core/format.dart';
+import '../../core/liens.dart';
+import '../../data/models.dart';
+import '../../data/providers.dart';
+import '../../widgets/ui.dart';
+
+class ProfilPage extends ConsumerStatefulWidget {
+  const ProfilPage({super.key});
+
+  @override
+  ConsumerState<ProfilPage> createState() => _ProfilPageState();
+}
+
+class _ProfilPageState extends ConsumerState<ProfilPage> {
+  final _nom = TextEditingController();
+  final _tel = TextEditingController();
+  String? _profilCharge;
+  bool _enregistrement = false;
+
+  @override
+  void dispose() {
+    _nom.dispose();
+    _tel.dispose();
+    super.dispose();
+  }
+
+  Future<void> _enregistrer(Profil p) async {
+    setState(() => _enregistrement = true);
+    try {
+      await Depot.majProfil(p.id, nom: _nom.text.trim(), telephone: _tel.text.replaceAll(RegExp(r'\D'), ''));
+      ref.invalidate(profilProvider);
+      if (mounted) afficherMessage(context, 'Modifications enregistrées');
+    } catch (e) {
+      if (mounted) afficherMessage(context, messageErreur(e), erreur: true);
+    } finally {
+      if (mounted) setState(() => _enregistrement = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = ref.watch(profilProvider).value;
+    final reglages = ref.watch(reglagesProvider).value ?? Reglages.parDefaut;
+    final abonnements = ref.watch(mesAbonnementsProvider).value ?? const [];
+    if (p == null) return const Scaffold(body: Center(child: CircularProgressIndicator(color: TF.lime)));
+
+    // Pré-remplit les champs une seule fois par profil chargé
+    if (_profilCharge != p.id) {
+      _profilCharge = p.id;
+      _nom.text = p.nom;
+      _tel.text = p.telephone ?? '';
+    }
+
+    final jour = aujourdhui();
+    final actif = abonnements.where((a) => !a.fin.isBefore(jour) && !a.debut.isAfter(jour)).firstOrNull;
+    final email = sb.auth.currentUser?.email ?? '';
+
+    return Scaffold(
+      appBar: const EnteteTF(page: 'Profil'),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(TF.marge, 8, TF.marge, 32),
+        children: [
+          CarteTF(
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    AvatarInitiales(p.nom, taille: 80, statut: actif != null ? TF.lime : TF.inactif),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Pastille(
+                            p.estStaff ? 'ÉQUIPE TERANGA' : 'MEMBRE #${p.numero}',
+                            couleur: TF.lime,
+                            icone: Icons.workspace_premium_outlined,
+                          ),
+                          const SizedBox(height: 6),
+                          Text(p.nom.isEmpty ? 'Membre' : p.nom, style: TF.titre(22, poids: FontWeight.w700)),
+                          const SizedBox(height: 2),
+                          Row(
+                            children: [
+                              const Icon(Icons.calendar_today_outlined, size: 14, color: TF.texte2),
+                              const SizedBox(width: 6),
+                              Text('Membre depuis ${moisAnnee(p.creeLe)}', style: TF.corps(13, couleur: TF.texte2)),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(color: TF.sureleve, borderRadius: BorderRadius.circular(12)),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(color: TF.fond, borderRadius: BorderRadius.circular(10)),
+                        child: const Icon(Icons.fitness_center_rounded, color: TF.lime),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              actif?.formule ?? 'Aucune formule active',
+                              style: TF.corps(15, poids: FontWeight.w700),
+                            ),
+                            Text(
+                              actif != null
+                                  ? 'Actif jusqu’au ${dateCourte(abonnements.first.fin)}'
+                                  : 'Activez-la à l’accueil',
+                              style: TF.corps(13, couleur: TF.texte2),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Pastille(
+                        actif != null ? 'Actif' : 'Inactif',
+                        couleur: actif != null ? TF.lime : TF.inactif,
+                        point: false,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const TitreSection('Informations personnelles'),
+          CarteTF(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Nom complet', style: TF.corps(14, poids: FontWeight.w600, couleur: TF.texte2)),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: _nom,
+                  textCapitalization: TextCapitalization.words,
+                  decoration: const InputDecoration(
+                    prefixIcon: Icon(Icons.person_outline_rounded),
+                    suffixIcon: Icon(Icons.edit_outlined),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Text('Téléphone (Sénégal)', style: TF.corps(14, poids: FontWeight.w600, couleur: TF.texte2)),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: _tel,
+                  keyboardType: TextInputType.phone,
+                  decoration: const InputDecoration(prefixIcon: Icon(Icons.phone_outlined), hintText: '77 123 45 67'),
+                ),
+                const SizedBox(height: 14),
+                Text('Adresse e-mail', style: TF.corps(14, poids: FontWeight.w600, couleur: TF.texte2)),
+                const SizedBox(height: 8),
+                TextFormField(
+                  initialValue: email,
+                  enabled: false,
+                  decoration: const InputDecoration(prefixIcon: Icon(Icons.mail_outline_rounded)),
+                ),
+                const SizedBox(height: 16),
+                BoutonSecondaire(
+                  label: 'Enregistrer les modifications',
+                  icone: Icons.check_rounded,
+                  chargement: _enregistrement,
+                  onPressed: () => _enregistrer(p),
+                ),
+              ],
+            ),
+          ),
+          const TitreSection('Aide & accès'),
+          CarteTF(
+            padding: EdgeInsets.zero,
+            child: Column(
+              children: [
+                if (p.estStaff) ...[
+                  _Ligne(
+                    icone: Icons.admin_panel_settings_outlined,
+                    titre: 'Espace équipe',
+                    sousTitre: 'Scanner, membres et cours',
+                    onTap: () => context.go(Routes.accueilStaff),
+                  ),
+                  const Divider(height: 1),
+                ],
+                _Ligne(
+                  icone: Icons.storefront_outlined,
+                  titre: 'Horaires & formules',
+                  sousTitre: 'Voir la vitrine du club',
+                  onTap: () => context.go(Routes.vitrine),
+                ),
+                const Divider(height: 1),
+                _Ligne(
+                  icone: Icons.chat_outlined,
+                  couleur: TF.especes,
+                  titre: 'Conciergerie WhatsApp',
+                  sousTitre: '${telephoneLisible(reglages.whatsapp)} (assistance directe)',
+                  trailing: Icons.open_in_new_rounded,
+                  onTap: () => ouvrirWhatsApp(reglages.whatsapp),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+          BoutonDanger(
+            label: 'Se déconnecter',
+            icone: Icons.logout_rounded,
+            onPressed: () async {
+              await sb.auth.signOut();
+              if (context.mounted) context.go(Routes.vitrine);
+            },
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'Teranga Fitness Club Dakar',
+            style: TF.corps(12, poids: FontWeight.w700, couleur: TF.texte2),
+            textAlign: TextAlign.center,
+          ),
+          Text(
+            'Pour supprimer votre compte, adressez-vous à l’accueil.',
+            style: TF.corps(12, couleur: TF.texte3),
+            textAlign: TextAlign.center,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Ligne extends StatelessWidget {
+  const _Ligne({
+    required this.icone,
+    required this.titre,
+    required this.sousTitre,
+    required this.onTap,
+    this.couleur = TF.lime,
+    this.trailing = Icons.chevron_right_rounded,
+  });
+
+  final IconData icone;
+  final String titre;
+  final String sousTitre;
+  final VoidCallback onTap;
+  final Color couleur;
+  final IconData trailing;
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+    onTap: onTap,
+    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+    leading: Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(color: couleur.withValues(alpha: 0.12), shape: BoxShape.circle),
+      child: Icon(icone, color: couleur, size: 22),
+    ),
+    title: Text(titre, style: TF.corps(16, poids: FontWeight.w600)),
+    subtitle: Text(sousTitre, style: TF.corps(13, couleur: TF.texte2)),
+    trailing: Icon(trailing, color: couleur == TF.lime ? TF.texte2 : couleur),
+  );
+}

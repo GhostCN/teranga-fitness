@@ -1,0 +1,152 @@
+// Providers Riverpod : lectures Supabase et actions (RPC)
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../core/config.dart';
+import 'models.dart';
+
+// ---------------------------------------------------------------------
+// Session et profil
+// ---------------------------------------------------------------------
+
+final sessionProvider = StreamProvider<Session?>((ref) async* {
+  if (!estConfigure) {
+    yield null;
+    return;
+  }
+  yield sb.auth.currentSession;
+  yield* sb.auth.onAuthStateChange.map((e) => e.session);
+});
+
+final profilProvider = FutureProvider<Profil?>((ref) async {
+  final session = await ref.watch(sessionProvider.future);
+  if (session == null) return null;
+  final data = await sb.from('profiles').select().eq('id', session.user.id).single();
+  return Profil.fromJson(data);
+});
+
+// ---------------------------------------------------------------------
+// Données publiques
+// ---------------------------------------------------------------------
+
+final reglagesProvider = FutureProvider<Reglages>((ref) async {
+  if (!estConfigure) return Reglages.parDefaut;
+  final data = await sb.from('settings').select().single();
+  return Reglages.fromJson(data);
+});
+
+final formulesProvider = FutureProvider<List<Formule>>((ref) async {
+  if (!estConfigure) return const [];
+  final data = await sb.from('formules').select().eq('actif', true).order('ordre', ascending: true);
+  return data.map(Formule.fromJson).toList();
+});
+
+final planningProvider = FutureProvider<List<Cours>>((ref) async {
+  if (!estConfigure) return const [];
+  final data = await sb.from('planning').select().order('debut', ascending: true).limit(200);
+  return data.map(Cours.fromJson).toList();
+});
+
+// ---------------------------------------------------------------------
+// Espace membre
+// ---------------------------------------------------------------------
+
+final mesAbonnementsProvider = FutureProvider<List<Abonnement>>((ref) async {
+  final profil = await ref.watch(profilProvider.future);
+  if (profil == null) return const [];
+  final data = await sb
+      .from('abonnements')
+      .select('id, debut, fin, montant, moyen_paiement, formules(nom)')
+      .eq('membre_id', profil.id)
+      .eq('annule', false)
+      .order('fin', ascending: false);
+  return data.map(Abonnement.fromJson).toList();
+});
+
+final mesReservationsProvider = FutureProvider<Set<String>>((ref) async {
+  final profil = await ref.watch(profilProvider.future);
+  if (profil == null) return const {};
+  final data = await sb.from('reservations').select('cours_id').eq('membre_id', profil.id);
+  return {for (final r in data) r['cours_id'] as String};
+});
+
+// ---------------------------------------------------------------------
+// Espace équipe
+// ---------------------------------------------------------------------
+
+final membresProvider = FutureProvider<List<MembreStaff>>((ref) async {
+  final data = await sb
+      .from('profiles')
+      .select('id, nom, telephone, numero, role, abonnements!abonnements_membre_id_fkey(fin, annule, formules(nom))')
+      .order('nom', ascending: true);
+  return data.map(MembreStaff.fromJson).toList();
+});
+
+final passagesDuJourProvider = FutureProvider<List<Passage>>((ref) async {
+  final minuit = DateTime.now().copyWith(hour: 0, minute: 0, second: 0, millisecond: 0, microsecond: 0);
+  final data = await sb
+      .from('passages')
+      .select('id, autorise, motif, formule, created_at, profiles!passages_membre_id_fkey(nom)')
+      .gte('created_at', minuit.toUtc().toIso8601String())
+      .order('created_at', ascending: false)
+      .limit(100);
+  return data.map(Passage.fromJson).toList();
+});
+
+final inscritsProvider = FutureProvider.family<List<Inscrit>, String>((ref, coursId) async {
+  final data = await sb
+      .from('reservations')
+      .select('membre_id, present_at, profiles(nom, telephone)')
+      .eq('cours_id', coursId)
+      .order('created_at', ascending: true);
+  return data.map(Inscrit.fromJson).toList();
+});
+
+// ---------------------------------------------------------------------
+// Actions
+// ---------------------------------------------------------------------
+
+abstract final class Depot {
+  static Future<void> reserver(String coursId) => sb.rpc('reserver_cours', params: {'p_cours': coursId});
+
+  static Future<void> annulerReservation(String coursId) => sb.rpc('annuler_reservation', params: {'p_cours': coursId});
+
+  static Future<void> regenererQr() => sb.rpc('regenerer_qr');
+
+  static Future<void> majProfil(String id, {required String nom, required String telephone}) =>
+      sb.from('profiles').update({'nom': nom, 'telephone': telephone}).eq('id', id);
+
+  static Future<ResultatScan> validerAcces(String token) async {
+    final r = await sb.rpc('valider_acces', params: {'p_token': token});
+    return ResultatScan.fromJson(Map<String, dynamic>.from(r as Map));
+  }
+
+  static Future<void> encaisser({required String membreId, required String formuleId, required String moyen}) =>
+      sb.rpc('enregistrer_abonnement', params: {'p_membre': membreId, 'p_formule': formuleId, 'p_moyen': moyen});
+
+  static Future<void> creerCours({
+    required String titre,
+    String? coach,
+    String? salle,
+    required String categorie,
+    required DateTime debut,
+    required int dureeMin,
+    required int capacite,
+  }) => sb.from('cours').insert({
+    'titre': titre,
+    'coach': coach,
+    'salle': salle,
+    'categorie': categorie,
+    'debut': debut.toUtc().toIso8601String(),
+    'duree_min': dureeMin,
+    'capacite': capacite,
+  });
+
+  static Future<void> annulerCours(String id) => sb.from('cours').update({'annule': true}).eq('id', id);
+
+  static Future<void> pointer(String coursId, String membreId, bool present) => sb
+      .from('reservations')
+      .update({'present_at': present ? DateTime.now().toUtc().toIso8601String() : null})
+      .eq('cours_id', coursId)
+      .eq('membre_id', membreId);
+}
