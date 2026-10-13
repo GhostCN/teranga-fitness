@@ -8,7 +8,7 @@ plugins {
 android {
     namespace = "sn.terangafitness.teranga_fitness"
     compileSdk = 36 // requis par mobile_scanner (CameraX)
-    ndkVersion = flutter.ndkVersion
+    ndkVersion = "27.0.12077973" // requis par les plugins (mobile_scanner, url_launcher…)
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
