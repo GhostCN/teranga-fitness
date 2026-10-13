@@ -26,7 +26,10 @@ class CartePage extends ConsumerWidget {
     final prenom = profil.nom.split(' ').first;
 
     return Scaffold(
-      appBar: EnteteTF(page: 'Ma carte', onProfil: () => context.go(Routes.profil)),
+      appBar: EnteteTF(
+        page: 'Ma carte',
+        onProfil: () => context.go(profil.estCoach ? Routes.profilCoach : Routes.profil),
+      ),
       body: RefreshIndicator(
         color: TF.lime,
         onRefresh: () => ref.refresh(mesAbonnementsProvider.future),
@@ -58,36 +61,67 @@ class CartePage extends ConsumerWidget {
             ),
             const SizedBox(height: 20),
             _CartePass(profil: profil),
-            ...abonnements.when(
-              loading: () => [const Squelette(lignes: 2, hauteur: 120)],
-              error: (e, _) => [EtatErreur(erreur: e, onReessayer: () => ref.invalidate(mesAbonnementsProvider))],
-              data:
-                  (liste) => [
-                    _FormuleEnCours(abonnements: liste),
-                    TitreSection(
-                      'Historique des abonnements',
-                      droite: liste.isEmpty ? null : '${liste.length} règlement${liste.length > 1 ? 's' : ''}',
+            // Coachs et équipe : accès permanent, pas d'abonnement à afficher
+            if (profil.estCoach || profil.estStaff)
+              CarteTF(
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: const BoxDecoration(color: TF.limeContainer, shape: BoxShape.circle),
+                      child: Icon(profil.estCoach ? Icons.sports_rounded : Icons.badge_outlined, color: TF.lime),
                     ),
-                    if (liste.isEmpty)
-                      const EtatVide(
-                        icone: Icons.receipt_long_outlined,
-                        titre: 'Aucun abonnement pour le moment',
-                        texte: 'Passez à l’accueil pour activer votre première formule.',
-                      )
-                    else
-                      CarteTF(
-                        padding: EdgeInsets.zero,
-                        child: Column(
-                          children: [
-                            for (var i = 0; i < liste.length; i++) ...[
-                              if (i > 0) const Divider(height: 1),
-                              _LigneHistorique(liste[i]),
-                            ],
-                          ],
-                        ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            profil.estCoach ? 'Accès coach' : 'Accès équipe',
+                            style: TF.corps(16, poids: FontWeight.w700),
+                          ),
+                          Text(
+                            'Accès permanent à la salle, sans abonnement. Présentez ce QR code à l’accueil.',
+                            style: TF.corps(13, couleur: TF.texte2),
+                          ),
+                        ],
                       ),
+                    ),
+                    const Pastille('Actif', couleur: TF.lime),
                   ],
-            ),
+                ),
+              )
+            else
+              ...abonnements.when(
+                loading: () => [const Squelette(lignes: 2, hauteur: 120)],
+                error: (e, _) => [EtatErreur(erreur: e, onReessayer: () => ref.invalidate(mesAbonnementsProvider))],
+                data:
+                    (liste) => [
+                      _FormuleEnCours(abonnements: liste),
+                      TitreSection(
+                        'Historique des abonnements',
+                        droite: liste.isEmpty ? null : '${liste.length} règlement${liste.length > 1 ? 's' : ''}',
+                      ),
+                      if (liste.isEmpty)
+                        const EtatVide(
+                          icone: Icons.receipt_long_outlined,
+                          titre: 'Aucun abonnement pour le moment',
+                          texte: 'Passez à l’accueil pour activer votre première formule.',
+                        )
+                      else
+                        CarteTF(
+                          padding: EdgeInsets.zero,
+                          child: Column(
+                            children: [
+                              for (var i = 0; i < liste.length; i++) ...[
+                                if (i > 0) const Divider(height: 1),
+                                _LigneHistorique(liste[i]),
+                              ],
+                            ],
+                          ),
+                        ),
+                    ],
+              ),
             const SizedBox(height: 8),
             CarteTF(
               child: Row(
@@ -227,7 +261,11 @@ class _CartePassState extends ConsumerState<_CartePass> {
                 const SizedBox(height: 12),
                 Text(p.nom.toUpperCase(), style: TF.titre(20, couleur: TF.fond), textAlign: TextAlign.center),
                 Text(
-                  'Adhérent #${p.numero}',
+                  p.estCoach
+                      ? 'Coach · #${p.numero}'
+                      : p.estStaff
+                      ? 'Équipe · #${p.numero}'
+                      : 'Adhérent #${p.numero}',
                   style: TF.corps(13, poids: FontWeight.w600, couleur: const Color(0xFF7A3A00)),
                 ),
               ],

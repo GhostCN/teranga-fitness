@@ -31,6 +31,7 @@ abstract final class Routes {
   static const gestion = '/staff/gestion';
   static const coursCoach = '/coach/cours';
   static const profilCoach = '/coach/profil';
+  static const carteCoach = '/coach/carte';
   static const resultatScan = '/staff/resultat';
   static const encaissement = '/staff/encaisser';
 
@@ -85,6 +86,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, __, shell) => _Onglets(shell: shell, onglets: _ongletsCoach),
         branches: [
           StatefulShellBranch(routes: [GoRoute(path: Routes.coursCoach, builder: (_, __) => const MesCoursPage())]),
+          StatefulShellBranch(routes: [GoRoute(path: Routes.carteCoach, builder: (_, __) => const CartePage())]),
           StatefulShellBranch(routes: [GoRoute(path: Routes.profilCoach, builder: (_, __) => const ProfilPage())]),
         ],
       ),
@@ -122,6 +124,7 @@ const _ongletsMembre = <_Onglet>[
 
 const _ongletsCoach = <_Onglet>[
   (icone: Icons.sports_outlined, iconeActive: Icons.sports_rounded, label: 'Mes cours'),
+  (icone: Icons.qr_code_2_rounded, iconeActive: Icons.qr_code_2_rounded, label: 'Ma carte'),
   (icone: Icons.person_outline_rounded, iconeActive: Icons.person_rounded, label: 'Profil'),
 ];
 

@@ -129,13 +129,20 @@ class ResultatScanPage extends ConsumerWidget {
                             decoration: BoxDecoration(color: TF.sureleve, borderRadius: BorderRadius.circular(12)),
                             child: Row(
                               children: [
-                                Expanded(child: _Info('Expiration', r.fin != null ? dateCourte(r.fin!) : '—')),
-                                Expanded(
-                                  child: _Info(
-                                    'Fréquentation',
-                                    '${r.seancesMois} séance${r.seancesMois > 1 ? 's' : ''} ce mois',
+                                if (r.equipe) ...[
+                                  Expanded(child: _Info('Accès', 'Permanent')),
+                                  Expanded(
+                                    child: _Info('Statut', r.role == 'coach' ? 'Coach du club' : 'Équipe Teranga'),
                                   ),
-                                ),
+                                ] else ...[
+                                  Expanded(child: _Info('Expiration', r.fin != null ? dateCourte(r.fin!) : '—')),
+                                  Expanded(
+                                    child: _Info(
+                                      'Fréquentation',
+                                      '${r.seancesMois} séance${r.seancesMois > 1 ? 's' : ''} ce mois',
+                                    ),
+                                  ),
+                                ],
                               ],
                             ),
                           )

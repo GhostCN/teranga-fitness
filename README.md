@@ -14,12 +14,12 @@ Design : maquettes Stitch « Teranga Fitness Dakar » (fond noir, lime `#C6FF3D`
 - **Connexion** par e-mail ou par numéro de téléphone (un numéro = un seul compte).
 
 **Espace équipe** (rôle `staff` ou `admin`)
-- **Accueil** : entrées du jour / capacité, scanner QR (ou saisie du numéro TF-…), fiche « Accès autorisé / refusé » avec motif, formule, échéance et fréquentation du mois ; renouvellement direct si refusé.
+- **Accueil** : entrées du jour / capacité (membres uniquement : coachs et équipe entrent librement, hors statistiques), scanner QR (ou saisie du numéro TF-…), fiche « Accès autorisé / refusé » avec motif, formule, échéance et fréquentation du mois ; renouvellement direct si refusé.
 - **Membres** : recherche (nom, téléphone, numéro), filtres Actifs / Expirent sous 7 j / Expirés, relance WhatsApp pré-remplie, invitation d'un nouvel adhérent.
 - **Encaissement** : formule (l'habituelle est présélectionnée) et moyen de paiement (Wave, Orange Money, espèces, carte). Le nouvel abonnement démarre le lendemain de l'échéance en cours.
 - **Cours** : création (catégorie, date, heure, durée, places), taux de remplissage, appel des inscrits (pointage), annulation.
 
-**Espace coach** (rôle `coach`) : ses cours du jour et des 14 prochains jours, remplissage, liste des inscrits (sans leur téléphone) et appel (pointage). Pas d'accès à l'encaissement, aux chiffres ni à la liste des membres. Sa fiche (spécialité, présentation) apparaît sur la vitrine.
+**Espace coach** (rôle `coach`) : sa carte QR d'accès à la salle (accès permanent, sans abonnement), ses cours du jour et des 14 prochains jours, remplissage, liste des inscrits (sans leur téléphone) et appel (pointage). Pas d'accès à l'encaissement, aux chiffres ni à la liste des membres. Sa fiche (spécialité, présentation) apparaît sur la vitrine.
 
 **Gestion** (4ᵉ onglet, admins uniquement) : chiffre d'affaires du mois, revenu à sécuriser, membres qui décrochent, formules et tarifs, paiements récents (annulation avec motif), équipe (rôles), réglages de la salle.
 

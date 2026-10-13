@@ -110,7 +110,7 @@ final passagesDuJourProvider = FutureProvider<List<Passage>>((ref) async {
   final minuit = DateTime.now().copyWith(hour: 0, minute: 0, second: 0, millisecond: 0, microsecond: 0);
   final data = await sb
       .from('passages')
-      .select('id, autorise, motif, formule, created_at, profiles!passages_membre_id_fkey(nom)')
+      .select('id, autorise, motif, formule, equipe, created_at, profiles!passages_membre_id_fkey(nom)')
       .gte('created_at', minuit.toUtc().toIso8601String())
       .order('created_at', ascending: false)
       .limit(100);

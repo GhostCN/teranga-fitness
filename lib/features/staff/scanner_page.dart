@@ -79,7 +79,8 @@ class _ScannerPageState extends ConsumerState<ScannerPage> {
   Widget build(BuildContext context) {
     final passages = ref.watch(passagesDuJourProvider);
     final capacite = (ref.watch(reglagesProvider).value ?? Reglages.parDefaut).capacite;
-    final entrees = passages.value?.where((p) => p.autorise).length ?? 0;
+    // Entrées des membres uniquement (coachs et équipe exclus)
+    final entrees = passages.value?.where((p) => p.autorise && !p.equipe).length ?? 0;
 
     return Scaffold(
       appBar: EnteteTF(page: 'Accueil staff', staff: true, onProfil: () => context.go(Routes.profil)),

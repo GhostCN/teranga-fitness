@@ -256,7 +256,17 @@ class Passage {
   final DateTime date;
   final String? nom;
 
-  const Passage({required this.id, required this.autorise, this.motif, this.formule, required this.date, this.nom});
+  final bool equipe; // coach ou équipe : hors statistiques membres
+
+  const Passage({
+    required this.id,
+    required this.autorise,
+    this.motif,
+    this.formule,
+    required this.date,
+    this.nom,
+    this.equipe = false,
+  });
 
   factory Passage.fromJson(Json j) => Passage(
     id: j['id'] as int,
@@ -265,6 +275,7 @@ class Passage {
     formule: j['formule'] as String?,
     date: DateTime.parse(j['created_at'] as String).toLocal(),
     nom: (j['profiles'] as Json?)?['nom'] as String?,
+    equipe: (j['equipe'] as bool?) ?? false,
   );
 }
 
@@ -279,6 +290,9 @@ class ResultatScan {
   final DateTime? fin;
   final String? formule;
   final int seancesMois;
+  final String? role;
+
+  bool get equipe => role == 'coach' || role == 'staff' || role == 'admin';
 
   const ResultatScan({
     required this.autorise,
@@ -290,9 +304,11 @@ class ResultatScan {
     this.fin,
     this.formule,
     this.seancesMois = 0,
+    this.role,
   });
 
   factory ResultatScan.fromJson(Json j) => ResultatScan(
+    role: j['role'] as String?,
     autorise: j['autorise'] as bool,
     motif: j['motif'] as String?,
     membreId: j['membre_id'] as String?,
