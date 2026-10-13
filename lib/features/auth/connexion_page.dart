@@ -57,7 +57,7 @@ class _ConnexionPageState extends ConsumerState<ConnexionPage> {
           setState(() => _inscription = false);
         }
       } else {
-        await sb.auth.signInWithPassword(email: _email.text.trim(), password: _mdp.text);
+        await Depot.seConnecter(_email.text.trim(), _mdp.text);
       }
       // La redirection vers l'espace membre ou équipe est faite par le routeur
     } catch (e) {
@@ -142,16 +142,24 @@ class _ConnexionPageState extends ConsumerState<ConnexionPage> {
                   ),
                   const SizedBox(height: 16),
                 ],
-                const _Libelle('Adresse e-mail'),
+                _Libelle(_inscription ? 'Adresse e-mail' : 'E-mail ou numéro de téléphone'),
                 TextFormField(
                   controller: _email,
                   keyboardType: TextInputType.emailAddress,
-                  autofillHints: const [AutofillHints.email],
-                  decoration: const InputDecoration(
-                    hintText: 'moussa.diop@gmail.com',
-                    prefixIcon: Icon(Icons.mail_outline_rounded),
+                  autofillHints: _inscription ? const [AutofillHints.email] : const [AutofillHints.username],
+                  decoration: InputDecoration(
+                    hintText: _inscription ? 'moussa.diop@gmail.com' : 'moussa.diop@gmail.com ou 77 123 45 67',
+                    prefixIcon: Icon(_inscription ? Icons.mail_outline_rounded : Icons.person_outline_rounded),
                   ),
-                  validator: (v) => (v ?? '').contains('@') ? null : 'E-mail invalide',
+                  validator: (v) {
+                    final s = (v ?? '').trim();
+                    if (s.contains('@')) return null;
+                    if (_inscription) return 'E-mail invalide';
+                    final chiffres = s.replaceAll(RegExp(r'\D'), '');
+                    return chiffres.length == 9 || (chiffres.length == 12 && chiffres.startsWith('221'))
+                        ? null
+                        : 'E-mail ou numéro à 9 chiffres';
+                  },
                 ),
                 const SizedBox(height: 16),
                 _Libelle('Mot de passe', droite: _inscription ? 'Min. 6 caractères' : null),

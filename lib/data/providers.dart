@@ -117,13 +117,10 @@ final passagesDuJourProvider = FutureProvider<List<Passage>>((ref) async {
   return data.map(Passage.fromJson).toList();
 });
 
+// Fonction serveur : le coach reçoit les noms sans les téléphones
 final inscritsProvider = FutureProvider.family<List<Inscrit>, String>((ref, coursId) async {
-  final data = await sb
-      .from('reservations')
-      .select('membre_id, present_at, profiles(nom, telephone)')
-      .eq('cours_id', coursId)
-      .order('created_at', ascending: true);
-  return data.map(Inscrit.fromJson).toList();
+  final data = await sb.rpc('inscrits_cours', params: {'p_cours': coursId});
+  return [for (final j in data as List) Inscrit.fromJson(Map<String, dynamic>.from(j as Map))];
 });
 
 // ---------------------------------------------------------------------
@@ -159,6 +156,24 @@ final paiementsRecentsProvider = FutureProvider<List<Paiement>>((ref) async {
 // ---------------------------------------------------------------------
 
 abstract final class Depot {
+  /// Connexion par e-mail, ou par numéro de téléphone via la fonction serveur « connexion »
+  static Future<void> seConnecter(String identifiant, String motDePasse) async {
+    if (identifiant.contains('@')) {
+      await sb.auth.signInWithPassword(email: identifiant, password: motDePasse);
+      return;
+    }
+    try {
+      final r = await sb.functions.invoke('connexion', body: {'identifiant': identifiant, 'mot_de_passe': motDePasse});
+      final session = Map<String, dynamic>.from(r.data as Map);
+      await sb.auth.setSession(session['refresh_token'] as String);
+    } on FunctionException catch (e) {
+      final details = e.details;
+      throw AuthException(
+        details is Map && details['error'] is String ? details['error'] as String : 'Connexion impossible',
+      );
+    }
+  }
+
   static Future<void> reserver(String coursId) => sb.rpc('reserver_cours', params: {'p_cours': coursId});
 
   static Future<void> annulerReservation(String coursId) => sb.rpc('annuler_reservation', params: {'p_cours': coursId});

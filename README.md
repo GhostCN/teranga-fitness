@@ -11,6 +11,7 @@ Design : maquettes Stitch « Teranga Fitness Dakar » (fond noir, lime `#C6FF3D`
 - **Ma carte** : QR code d'accès, numéro d'adhérent (TF-1001…), jours restants, alerte d'échéance, renouvellement via WhatsApp (et liens Wave / Orange Money si renseignés), historique des règlements. Le QR code peut être régénéré (l'ancien devient invalide).
 - **Planning** : 7 jours, filtres Cardio / Musculation / Combat / Mobilité, réservation et annulation. Le serveur refuse si le cours est complet, commencé, ou si l'abonnement ne couvre pas la date ; un verrou empêche deux membres de prendre la dernière place.
 - **Profil** : nom, téléphone, aide WhatsApp, déconnexion.
+- **Connexion** par e-mail ou par numéro de téléphone (un numéro = un seul compte).
 
 **Espace équipe** (rôle `staff` ou `admin`)
 - **Accueil** : entrées du jour / capacité, scanner QR (ou saisie du numéro TF-…), fiche « Accès autorisé / refusé » avec motif, formule, échéance et fréquentation du mois ; renouvellement direct si refusé.
@@ -18,7 +19,7 @@ Design : maquettes Stitch « Teranga Fitness Dakar » (fond noir, lime `#C6FF3D`
 - **Encaissement** : formule (l'habituelle est présélectionnée) et moyen de paiement (Wave, Orange Money, espèces, carte). Le nouvel abonnement démarre le lendemain de l'échéance en cours.
 - **Cours** : création (catégorie, date, heure, durée, places), taux de remplissage, appel des inscrits (pointage), annulation.
 
-**Espace coach** (rôle `coach`) : ses cours du jour et des 14 prochains jours, remplissage, liste des inscrits et appel (pointage). Pas d'accès à l'encaissement, aux chiffres ni à la liste des membres. Sa fiche (spécialité, présentation) apparaît sur la vitrine.
+**Espace coach** (rôle `coach`) : ses cours du jour et des 14 prochains jours, remplissage, liste des inscrits (sans leur téléphone) et appel (pointage). Pas d'accès à l'encaissement, aux chiffres ni à la liste des membres. Sa fiche (spécialité, présentation) apparaît sur la vitrine.
 
 **Gestion** (4ᵉ onglet, admins uniquement) : chiffre d'affaires du mois, revenu à sécuriser, membres qui décrochent, formules et tarifs, paiements récents (annulation avec motif), équipe (rôles), réglages de la salle.
 
@@ -86,11 +87,13 @@ adb reverse tcp:55421 tcp:55421
 fvm flutter run --dart-define-from-file=env.local.json
 ```
 
+Connexion par numéro de téléphone en local : lancer aussi `supabase functions serve` (fonction `connexion`).
+
 Back-office en local : créer `backoffice/assets/config.js` avec `http://127.0.0.1:55421`, puis `cd backoffice && python3 -m http.server 8093` et ouvrir http://localhost:8093.
 
 ## Mise en production
 
-1. Créer un projet sur supabase.com, puis `supabase link --project-ref VOTRE-REF` et `supabase db push`.
+1. Créer un projet sur supabase.com, puis `supabase link --project-ref VOTRE-REF`, `supabase db push` et `supabase functions deploy connexion` (connexion par numéro de téléphone).
 2. Créer `env.json` avec l'URL et la clé publishable du projet.
 3. Créer son compte dans l'application, puis dans l'éditeur SQL de Supabase :
    ```sql

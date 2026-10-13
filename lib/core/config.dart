@@ -11,11 +11,16 @@ const estConfigure = supabaseUrl != '' && supabaseKey != '';
 SupabaseClient get sb => Supabase.instance.client;
 
 String messageErreur(Object e) {
-  if (e is PostgrestException) return e.message;
+  if (e is PostgrestException) {
+    if (e.code == '23505' && e.message.contains('telephone')) return 'Ce numéro est déjà utilisé par un autre compte';
+    return e.message;
+  }
   if (e is AuthException) {
     return switch (e.message) {
       'Invalid login credentials' => 'E-mail ou mot de passe incorrect',
       'User already registered' => 'Un compte existe déjà avec cet e-mail',
+      // Le numéro de téléphone est unique : l'inscription échoue côté base
+      'Database error saving new user' => 'Ce numéro de téléphone est déjà associé à un compte',
       _ => e.message,
     };
   }

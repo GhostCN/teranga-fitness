@@ -60,13 +60,27 @@ function router() {
 $('#form-connexion').addEventListener('submit', async (ev) => {
   ev.preventDefault();
   $('#erreur-connexion').textContent = '';
-  const { data, error } = await sb.auth.signInWithPassword({ email: $('#email').value.trim(), password: $('#mdp').value });
+  const identifiant = $('#email').value.trim();
+  const motDePasse = $('#mdp').value;
+  // Par téléphone : la fonction serveur « connexion » retrouve le compte et renvoie la session
+  const { data, error } = identifiant.includes('@')
+    ? await sb.auth.signInWithPassword({ email: identifiant, password: motDePasse })
+    : await connexionTelephone(identifiant, motDePasse);
   if (error) {
-    $('#erreur-connexion').textContent = error.message === 'Invalid login credentials' ? 'E-mail ou mot de passe incorrect' : error.message;
+    $('#erreur-connexion').textContent = error.message === 'Invalid login credentials' ? 'Identifiant ou mot de passe incorrect' : error.message;
     return;
   }
   afficherSelonSession(data.session);
 });
+
+async function connexionTelephone(identifiant, motDePasse) {
+  const { data, error } = await sb.functions.invoke('connexion', { body: { identifiant, mot_de_passe: motDePasse } });
+  if (error) {
+    const corps = await error.context?.json?.().catch(() => null);
+    return { error: { message: corps?.error || 'Connexion impossible' } };
+  }
+  return sb.auth.setSession({ access_token: data.access_token, refresh_token: data.refresh_token });
+}
 
 $('#deconnexion').addEventListener('click', async (ev) => {
   ev.preventDefault();

@@ -315,8 +315,8 @@ class Inscrit {
 
   factory Inscrit.fromJson(Json j) => Inscrit(
     membreId: j['membre_id'] as String,
-    nom: ((j['profiles'] as Json?)?['nom'] as String?) ?? 'Membre',
-    telephone: (j['profiles'] as Json?)?['telephone'] as String?,
+    nom: (j['nom'] as String?) ?? 'Membre',
+    telephone: j['telephone'] as String?, // vide pour un coach
     presentLe: j['present_at'] == null ? null : DateTime.parse(j['present_at'] as String).toLocal(),
   );
 }
