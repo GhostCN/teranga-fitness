@@ -1,4 +1,5 @@
 // Charte graphique Teranga Fitness Dakar : couleurs, typographie et thème Material 3.
+// Police unique : Plus Jakarta Sans (titres en 700–800, texte en 400–600).
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -42,23 +43,23 @@ abstract final class TF {
   static const marge = 16.0;
 
   static TextStyle titre(double taille, {FontWeight poids = FontWeight.w800, Color couleur = texte}) =>
-      GoogleFonts.syne(fontSize: taille, fontWeight: poids, color: couleur, height: 1.15, letterSpacing: -0.4);
+      GoogleFonts.plusJakartaSans(fontSize: taille, fontWeight: poids, color: couleur, height: 1.15, letterSpacing: -0.5);
 
   static TextStyle corps(
     double taille, {
     FontWeight poids = FontWeight.w400,
     Color couleur = texte,
     double? espacement,
-  }) => GoogleFonts.inter(fontSize: taille, fontWeight: poids, color: couleur, letterSpacing: espacement);
+  }) => GoogleFonts.plusJakartaSans(fontSize: taille, fontWeight: poids, color: couleur, letterSpacing: espacement);
 
   // Petit libellé en capitales (ex. « FORMULE EN COURS »)
   static TextStyle etiquette({Color couleur = texte2}) =>
-      GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w700, color: couleur, letterSpacing: 0.8);
+      GoogleFonts.plusJakartaSans(fontSize: 11, fontWeight: FontWeight.w700, color: couleur, letterSpacing: 0.8);
 }
 
 ThemeData construireTheme() {
   final base = ThemeData(brightness: Brightness.dark, useMaterial3: true);
-  final inter = GoogleFonts.interTextTheme(base.textTheme).apply(bodyColor: TF.texte, displayColor: TF.texte);
+  final police = GoogleFonts.plusJakartaSansTextTheme(base.textTheme).apply(bodyColor: TF.texte, displayColor: TF.texte);
 
   return base.copyWith(
     scaffoldBackgroundColor: TF.fond,
@@ -74,7 +75,7 @@ ThemeData construireTheme() {
       outline: TF.bord,
       error: TF.danger,
     ),
-    textTheme: inter.copyWith(
+    textTheme: police.copyWith(
       displayLarge: TF.titre(36),
       headlineLarge: TF.titre(26, poids: FontWeight.w700),
       headlineMedium: TF.titre(22, poids: FontWeight.w700),

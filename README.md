@@ -1,7 +1,7 @@
 # Teranga Fitness : application de salle de sport
 
 Application iOS / Android (et web) en **Flutter** (Riverpod + go_router) avec **Supabase**.
-Design : maquettes Stitch « Teranga Fitness Dakar » (fond noir, lime `#C6FF3D`, Syne + Inter).
+Design : maquettes Stitch « Teranga Fitness Dakar » (fond noir, lime `#C6FF3D`, police Plus Jakarta Sans).
 
 ## Fonctionnalités
 

@@ -49,7 +49,7 @@ export async function pagePaiements(racine) {
   const afficher = () => {
     const liste = filtrees();
     const valides = liste.filter((l) => !l.annule);
-    $('#total').innerHTML = `${fcfa(valides.reduce((s, l) => s + l.montant, 0))} <small class="discret" style="font:600 13px Inter">· ${valides.length} paiements</small>`;
+    $('#total').innerHTML = `${fcfa(valides.reduce((s, l) => s + l.montant, 0))} <small class="discret" style="font:600 13px 'Plus Jakarta Sans'">· ${valides.length} paiements</small>`;
     $('#liste').innerHTML = liste.length
       ? `<div class="tableau-conteneur"><table>
         <thead><tr><th>Date</th><th>Membre</th><th>Formule</th><th>Période</th><th>Moyen</th><th class="droite">Montant</th><th></th></tr></thead>

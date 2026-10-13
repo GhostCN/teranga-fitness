@@ -350,7 +350,7 @@ class LogoTF extends StatelessWidget {
   );
 }
 
-/// Montant « 20 000 » en Syne suivi de « FCFA » en petit
+/// Montant « 20 000 » en gras suivi de « FCFA » en petit
 class PrixFcfa extends StatelessWidget {
   const PrixFcfa(this.valeur, {super.key, this.taille = 22, this.couleur = TF.texte, this.suffixe});
 
