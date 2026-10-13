@@ -51,3 +51,6 @@ node_modules/
 
 # Back-office : configuration locale
 backoffice/assets/config.js
+
+# FVM
+.fvm/
