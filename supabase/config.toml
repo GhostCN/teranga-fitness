@@ -243,6 +243,11 @@ otp_expiry = 3600
 # admin_email = "admin@email.com"
 # sender_name = "Admin"
 
+# Mot de passe oublié : e-mail avec un code à 6 chiffres (saisi dans l'application)
+[auth.email.template.recovery]
+subject = "Votre code Teranga Fitness"
+content_path = "./supabase/templates/code_mot_de_passe.html"
+
 # Uncomment to customize email template
 # [auth.email.template.invite]
 # subject = "You have been invited"
@@ -415,4 +420,11 @@ enabled = true
 
 [functions.connexion]
 # Appelée avant connexion : pas de JWT utilisateur
+verify_jwt = false
+
+[functions.mot-de-passe-oublie]
+verify_jwt = false
+
+[functions.supprimer-compte]
+# Jeton vérifié dans la fonction (auth.getUser)
 verify_jwt = false

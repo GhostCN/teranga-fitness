@@ -50,7 +50,9 @@ env.local.json
 node_modules/
 
 # Back-office : configuration locale
-backoffice/assets/config.js
+backoffice/assets/config1.js
 
 # FVM
 .fvm/
+
+backoffice/assets/config.js

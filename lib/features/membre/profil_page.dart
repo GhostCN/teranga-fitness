@@ -249,10 +249,13 @@ class _ProfilPageState extends ConsumerState<ProfilPage> {
             style: TF.corps(12, poids: FontWeight.w700, couleur: TF.texte2),
             textAlign: TextAlign.center,
           ),
-          Text(
-            'Pour supprimer votre compte, adressez-vous à l’accueil.',
-            style: TF.corps(12, couleur: TF.texte3),
-            textAlign: TextAlign.center,
+          const SizedBox(height: 8),
+          Center(
+            child: TextButton.icon(
+              onPressed: () => _supprimerCompte(context),
+              icon: const Icon(Icons.delete_outline_rounded, size: 18, color: TF.texte3),
+              label: Text('Supprimer mon compte', style: TF.corps(13, couleur: TF.texte3)),
+            ),
           ),
         ],
       ),
@@ -290,4 +293,63 @@ class _Ligne extends StatelessWidget {
     subtitle: Text(sousTitre, style: TF.corps(13, couleur: TF.texte2)),
     trailing: Icon(trailing, color: couleur == TF.lime ? TF.texte2 : couleur),
   );
+}
+
+/// Suppression du compte : confirmation en tapant SUPPRIMER, puis fonction serveur
+Future<void> _supprimerCompte(BuildContext context) async {
+  final saisie = TextEditingController();
+  final ok = await showDialog<bool>(
+    context: context,
+    builder:
+        (c) => StatefulBuilder(
+          builder:
+              (c, setState) => AlertDialog(
+                backgroundColor: TF.sureleve,
+                title: Text('Supprimer votre compte ?', style: TF.titre(20, poids: FontWeight.w700)),
+                content: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '• Votre profil, votre téléphone et votre QR code sont effacés.\n'
+                      '• Vos réservations à venir sont annulées.\n'
+                      '• Vous ne pourrez plus vous connecter.\n'
+                      '• Un abonnement en cours n’est pas remboursé.\n'
+                      '• L’historique de vos paiements est conservé sans votre nom, pour la comptabilité du club.',
+                      style: TF.corps(14, couleur: TF.texte2),
+                    ),
+                    const SizedBox(height: 14),
+                    Text('Tapez SUPPRIMER pour confirmer', style: TF.corps(13, poids: FontWeight.w600)),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: saisie,
+                      autofocus: true,
+                      textCapitalization: TextCapitalization.characters,
+                      onChanged: (_) => setState(() {}),
+                      decoration: const InputDecoration(hintText: 'SUPPRIMER'),
+                    ),
+                  ],
+                ),
+                actions: [
+                  TextButton(onPressed: () => c.pop(false), child: const Text('Annuler')),
+                  FilledButton(
+                    style: FilledButton.styleFrom(backgroundColor: TF.danger, foregroundColor: Colors.white),
+                    onPressed: saisie.text.trim().toUpperCase() == 'SUPPRIMER' ? () => c.pop(true) : null,
+                    child: const Text('Supprimer définitivement'),
+                  ),
+                ],
+              ),
+        ),
+  );
+  saisie.dispose();
+  if (ok != true || !context.mounted) return;
+  try {
+    await Depot.supprimerMonCompte();
+    if (context.mounted) {
+      context.go(Routes.vitrine);
+      afficherMessage(context, 'Votre compte a été supprimé');
+    }
+  } catch (e) {
+    if (context.mounted) afficherMessage(context, messageErreur(e), erreur: true);
+  }
 }

@@ -1,0 +1,24 @@
+// POST /functions/v1/supprimer-compte  (utilisateur connecté : en-tête Authorization)
+// Supprime le compte de l'utilisateur : profil anonymisé (paiements passés conservés
+// sans nom pour la comptabilité), réservations à venir annulées, accès de connexion supprimé.
+import { admin, corsHeaders, json } from "../_shared/compte.ts";
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method !== "POST") return json({ error: "Méthode non autorisée" }, 405);
+
+  // Le jeton est vérifié ici (verify_jwt désactivé : compatible avec les clés de signature récentes)
+  const jeton = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
+  const { data, error } = await admin.auth.getUser(jeton);
+  const user = data?.user;
+  if (error || !user) return json({ error: "Session expirée, reconnectez-vous" }, 401);
+
+  const { error: errAnonyme } = await admin.rpc("anonymiser_profil", { p_id: user.id });
+  if (errAnonyme) return json({ error: errAnonyme.message }, 400);
+
+  // Suppression « douce » : la ligne reste pour les paiements, e-mail et téléphone sont effacés
+  const { error: errSuppr } = await admin.auth.admin.deleteUser(user.id, true);
+  if (errSuppr) return json({ error: "Suppression impossible, réessayez plus tard" }, 500);
+
+  return json({ ok: true });
+});

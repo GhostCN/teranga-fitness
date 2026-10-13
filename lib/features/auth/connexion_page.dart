@@ -182,6 +182,17 @@ class _ConnexionPageState extends ConsumerState<ConnexionPage> {
                   ),
                   validator: (v) => (v ?? '').length < 6 ? '6 caractères minimum' : null,
                 ),
+                if (!_inscription)
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      onPressed: () => context.push(Routes.motDePasse, extra: _email.text.trim()),
+                      child: Text(
+                        'Mot de passe oublié ?',
+                        style: TF.corps(14, poids: FontWeight.w600, couleur: TF.lime),
+                      ),
+                    ),
+                  ),
                 if (_inscription) ...[
                   const SizedBox(height: 16),
                   CarteTF(

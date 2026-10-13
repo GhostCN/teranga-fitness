@@ -135,6 +135,7 @@ export async function pageMembres(racine) {
   const { data, error } = await sb
     .from('profiles')
     .select('id, nom, telephone, numero, role, created_at, abonnements!abonnements_membre_id_fkey(fin, annule, montant, formules(nom))')
+    .is('supprime_le', null)
     .order('nom', { ascending: true });
   if (error) return ($('#liste').innerHTML = `<p class="erreur">${e(messageErreur(error))}</p>`);
 
@@ -300,7 +301,7 @@ export async function pageEquipe(racine, moi) {
       <b style="color:var(--texte)">Staff</b> : scanner les entrées, encaisser, gérer les cours et relancer les membres depuis l’application.<br>
       <b style="color:var(--texte)">Admin</b> : en plus, back-office, chiffres d’affaires, formules, réglages, équipe et annulation de paiements.</p></section>`;
 
-  const { data, error } = await sb.from('profiles').select('id, nom, numero, telephone, role, specialite, bio').order('nom', { ascending: true });
+  const { data, error } = await sb.from('profiles').select('id, nom, numero, telephone, role, specialite, bio').is('supprime_le', null).order('nom', { ascending: true });
   if (error) return ($('#equipe').innerHTML = `<p class="erreur">${e(messageErreur(error))}</p>`);
 
   const definir = async (id, role) => {

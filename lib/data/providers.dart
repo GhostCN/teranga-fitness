@@ -102,6 +102,7 @@ final membresProvider = FutureProvider<List<MembreStaff>>((ref) async {
   final data = await sb
       .from('profiles')
       .select('id, nom, telephone, numero, role, abonnements!abonnements_membre_id_fkey(fin, annule, formules(nom))')
+      .isFilter('supprime_le', null)
       .order('nom', ascending: true);
   return data.map(MembreStaff.fromJson).toList();
 });
@@ -162,14 +163,42 @@ abstract final class Depot {
       await sb.auth.signInWithPassword(email: identifiant, password: motDePasse);
       return;
     }
+    final session = await _fonction('connexion', {'identifiant': identifiant, 'mot_de_passe': motDePasse});
+    await sb.auth.setSession(session['refresh_token'] as String);
+  }
+
+  /// Mot de passe oublié, étape 1 : envoie un code à 6 chiffres à l'e-mail du compte
+  static Future<String> envoyerCodeMotDePasse(String identifiant) async {
+    final r = await _fonction('mot-de-passe-oublie', {'action': 'envoyer', 'identifiant': identifiant});
+    return (r['message'] as String?) ?? 'Code envoyé par e-mail.';
+  }
+
+  /// Étape 2 : vérifie le code, change le mot de passe et ouvre la session
+  static Future<void> reinitialiserMotDePasse(String identifiant, String code, String motDePasse) async {
+    final session = await _fonction('mot-de-passe-oublie', {
+      'action': 'verifier',
+      'identifiant': identifiant,
+      'code': code,
+      'mot_de_passe': motDePasse,
+    });
+    await sb.auth.setSession(session['refresh_token'] as String);
+  }
+
+  /// Supprime le compte connecté (profil anonymisé, paiements conservés sans nom)
+  static Future<void> supprimerMonCompte() async {
+    await _fonction('supprimer-compte', const {});
+    await sb.auth.signOut(scope: SignOutScope.local);
+  }
+
+  // Appelle une fonction serveur et renvoie son message d'erreur en français
+  static Future<Map<String, dynamic>> _fonction(String nom, Map<String, dynamic> corps) async {
     try {
-      final r = await sb.functions.invoke('connexion', body: {'identifiant': identifiant, 'mot_de_passe': motDePasse});
-      final session = Map<String, dynamic>.from(r.data as Map);
-      await sb.auth.setSession(session['refresh_token'] as String);
+      final r = await sb.functions.invoke(nom, body: corps);
+      return Map<String, dynamic>.from(r.data as Map);
     } on FunctionException catch (e) {
       final details = e.details;
       throw AuthException(
-        details is Map && details['error'] is String ? details['error'] as String : 'Connexion impossible',
+        details is Map && details['error'] is String ? details['error'] as String : 'Service indisponible',
       );
     }
   }

@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../data/models.dart';
 import '../data/providers.dart';
 import '../features/auth/connexion_page.dart';
+import '../features/auth/mot_de_passe_page.dart';
 import '../features/coach/mes_cours_page.dart';
 import '../features/membre/carte_page.dart';
 import '../features/membre/planning_page.dart';
@@ -22,6 +23,7 @@ import 'theme.dart';
 abstract final class Routes {
   static const vitrine = '/';
   static const connexion = '/connexion';
+  static const motDePasse = '/mot-de-passe';
   static const carte = '/membre/carte';
   static const planning = '/membre/planning';
   static const profil = '/membre/profil';
@@ -60,7 +62,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       final p = profil.value;
       final chemin = state.matchedLocation;
 
-      if (chemin == Routes.connexion) return p != null ? Routes.espace(p) : null;
+      if (chemin == Routes.connexion || chemin == Routes.motDePasse) return p != null ? Routes.espace(p) : null;
       final protege = chemin.startsWith('/membre') || chemin.startsWith('/staff') || chemin.startsWith('/coach');
       if (protege && p == null) return Routes.connexion;
       if (chemin.startsWith('/staff') && p != null && !p.estStaff) return Routes.carte;
@@ -70,6 +72,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     },
     routes: [
       GoRoute(path: Routes.vitrine, builder: (_, __) => const VitrinePage()),
+      GoRoute(path: Routes.motDePasse, builder: (_, s) => MotDePassePage(identifiant: s.extra as String?)),
       GoRoute(
         path: Routes.connexion,
         builder: (_, s) => ConnexionPage(inscription: s.uri.queryParameters['mode'] == 'inscription'),

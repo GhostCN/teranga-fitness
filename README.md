@@ -12,6 +12,8 @@ Design : maquettes Stitch « Teranga Fitness Dakar » (fond noir, lime `#C6FF3D`
 - **Planning** : 7 jours, filtres Cardio / Musculation / Combat / Mobilité, réservation et annulation. Le serveur refuse si le cours est complet, commencé, ou si l'abonnement ne couvre pas la date ; un verrou empêche deux membres de prendre la dernière place.
 - **Profil** : nom, téléphone, aide WhatsApp, déconnexion.
 - **Connexion** par e-mail ou par numéro de téléphone (un numéro = un seul compte).
+- **Mot de passe oublié** : code à 6 chiffres envoyé par e-mail (demande par e-mail ou par numéro), nouveau mot de passe saisi dans l'application.
+- **Suppression du compte** depuis le profil : profil anonymisé, réservations à venir annulées, connexion supprimée ; les paiements passés restent, sans nom, pour la comptabilité.
 
 **Espace équipe** (rôle `staff` ou `admin`)
 - **Accueil** : entrées du jour / capacité (membres uniquement : coachs et équipe entrent librement, hors statistiques), scanner QR (ou saisie du numéro TF-…), fiche « Accès autorisé / refusé » avec motif, formule, échéance et fréquentation du mois ; renouvellement direct si refusé.
@@ -39,7 +41,7 @@ Dossier `backoffice/` : pages HTML/JS statiques (sans compilation), réservées 
 - **Formules**, **Équipe** (rôles membre, coach, staff, admin ; fiche des coachs), **Réglages**.
 - Tableau de bord : performance par coach (séances, remplissage, présence).
 
-Mise en ligne : copier `backoffice/assets/config.example.js` en `config.js` (URL + clé publishable), puis déposer le dossier `backoffice/` sur n'importe quel hébergement statique (Netlify, Vercel, GitHub Pages…).
+Mise en ligne : copier `backoffice/assets/config.example.js` en `config1.js` (URL + clé publishable), puis déposer le dossier `backoffice/` sur n'importe quel hébergement statique (Netlify, Vercel, GitHub Pages…).
 
 ## Structure
 
@@ -89,11 +91,12 @@ fvm flutter run --dart-define-from-file=env.local.json
 
 Connexion par numéro de téléphone en local : lancer aussi `supabase functions serve` (fonction `connexion`).
 
-Back-office en local : créer `backoffice/assets/config.js` avec `http://127.0.0.1:55421`, puis `cd backoffice && python3 -m http.server 8093` et ouvrir http://localhost:8093.
+Back-office en local : créer `backoffice/assets/config1.js` avec `http://127.0.0.1:55421`, puis `cd backoffice && python3 -m http.server 8093` et ouvrir http://localhost:8093.
 
 ## Mise en production
 
-1. Créer un projet sur supabase.com, puis `supabase link --project-ref VOTRE-REF`, `supabase db push` et `supabase functions deploy connexion` (connexion par numéro de téléphone).
+1. Créer un projet sur supabase.com, puis `supabase link --project-ref VOTRE-REF`, `supabase db push` et `supabase functions deploy` (connexion par téléphone, mot de passe oublié, suppression de compte).
+   Dans *Authentication → Emails → Reset password*, remplacer le modèle par le contenu de `supabase/templates/code_mot_de_passe.html` (l'e-mail doit contenir le code `{{ .Token }}`).
 2. Créer `env.json` avec l'URL et la clé publishable du projet.
 3. Créer son compte dans l'application, puis dans l'éditeur SQL de Supabase :
    ```sql
