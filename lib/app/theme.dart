@@ -43,7 +43,13 @@ abstract final class TF {
   static const marge = 16.0;
 
   static TextStyle titre(double taille, {FontWeight poids = FontWeight.w800, Color couleur = texte}) =>
-      GoogleFonts.plusJakartaSans(fontSize: taille, fontWeight: poids, color: couleur, height: 1.15, letterSpacing: -0.5);
+      GoogleFonts.plusJakartaSans(
+        fontSize: taille,
+        fontWeight: poids,
+        color: couleur,
+        height: 1.15,
+        letterSpacing: -0.5,
+      );
 
   static TextStyle corps(
     double taille, {
@@ -59,7 +65,9 @@ abstract final class TF {
 
 ThemeData construireTheme() {
   final base = ThemeData(brightness: Brightness.dark, useMaterial3: true);
-  final police = GoogleFonts.plusJakartaSansTextTheme(base.textTheme).apply(bodyColor: TF.texte, displayColor: TF.texte);
+  final police = GoogleFonts.plusJakartaSansTextTheme(
+    base.textTheme,
+  ).apply(bodyColor: TF.texte, displayColor: TF.texte);
 
   return base.copyWith(
     scaffoldBackgroundColor: TF.fond,

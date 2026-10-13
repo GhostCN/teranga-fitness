@@ -80,7 +80,11 @@ class _ProfilPageState extends ConsumerState<ProfilPage> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Pastille(
-                            p.estStaff ? 'ÉQUIPE TERANGA' : 'MEMBRE #${p.numero}',
+                            p.estStaff
+                                ? 'ÉQUIPE TERANGA'
+                                : p.estCoach
+                                ? 'COACH TERANGA'
+                                : 'MEMBRE #${p.numero}',
                             couleur: TF.lime,
                             icone: Icons.workspace_premium_outlined,
                           ),
@@ -185,6 +189,22 @@ class _ProfilPageState extends ConsumerState<ProfilPage> {
             padding: EdgeInsets.zero,
             child: Column(
               children: [
+                if (p.estCoach) ...[
+                  _Ligne(
+                    icone: Icons.sports_rounded,
+                    titre: 'Mes cours',
+                    sousTitre: 'Inscrits et appel',
+                    onTap: () => context.go(Routes.coursCoach),
+                  ),
+                  const Divider(height: 1),
+                  _Ligne(
+                    icone: Icons.qr_code_2_rounded,
+                    titre: 'Ma carte de membre',
+                    sousTitre: 'QR code d’accès à la salle',
+                    onTap: () => context.go(Routes.carte),
+                  ),
+                  const Divider(height: 1),
+                ],
                 if (p.estStaff) ...[
                   _Ligne(
                     icone: Icons.admin_panel_settings_outlined,

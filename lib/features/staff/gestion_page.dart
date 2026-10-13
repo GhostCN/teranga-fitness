@@ -569,7 +569,7 @@ class _EquipePageState extends ConsumerState<_EquipePage> {
     }
   }
 
-  static const _libelles = {'membre': 'Membre', 'staff': 'Staff', 'admin': 'Admin'};
+  static const _libelles = {'membre': 'Membre', 'coach': 'Coach', 'staff': 'Staff', 'admin': 'Admin'};
 
   Widget _ligne(MembreStaff m, String? moi) => ListTile(
     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -636,7 +636,7 @@ class _EquipePageState extends ConsumerState<_EquipePage> {
                 CarteTF(padding: EdgeInsets.zero, child: Column(children: [for (final m in resultats) _ligne(m, moi)])),
               const SizedBox(height: 8),
               Text(
-                'Staff : scanner, encaisser, gérer les cours.\nAdmin : en plus, chiffres, formules, réglages, équipe et annulations.',
+                'Coach : ses cours et l’appel des inscrits.\nStaff : scanner, encaisser, gérer les cours.\nAdmin : en plus, chiffres, formules, réglages, équipe et annulations.',
                 style: TF.corps(13, couleur: TF.texte2),
               ),
             ],

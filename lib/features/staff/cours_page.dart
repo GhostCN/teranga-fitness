@@ -233,15 +233,16 @@ class _CarteCoursStaffState extends ConsumerState<_CarteCoursStaff> {
               ),
             ],
           ),
-          if (_appel) _Appel(coursId: c.id),
+          if (_appel) AppelInscrits(coursId: c.id),
         ],
       ),
     );
   }
 }
 
-class _Appel extends ConsumerWidget {
-  const _Appel({required this.coursId});
+/// Appel des inscrits d'un cours (équipe et coach)
+class AppelInscrits extends ConsumerWidget {
+  const AppelInscrits({super.key, required this.coursId});
   final String coursId;
 
   @override
@@ -341,6 +342,7 @@ class _FormulaireCours extends ConsumerStatefulWidget {
 class _FormulaireCoursState extends ConsumerState<_FormulaireCours> {
   final _titre = TextEditingController();
   final _coach = TextEditingController();
+  String? _coachId; // compte coach choisi dans la liste
   final _salle = TextEditingController();
   String _categorie = 'cardio';
   DateTime _date = DateUtils.dateOnly(DateTime.now().add(const Duration(days: 1)));
@@ -371,7 +373,11 @@ class _FormulaireCoursState extends ConsumerState<_FormulaireCours> {
     try {
       await Depot.creerCours(
         titre: _titre.text.trim(),
-        coach: _coach.text.trim().isEmpty ? null : _coach.text.trim(),
+        coach:
+            _coachId != null
+                ? (ref.read(coachsProvider).value ?? const <Coach>[]).where((c) => c.id == _coachId).firstOrNull?.nom
+                : (_coach.text.trim().isEmpty ? null : _coach.text.trim()),
+        coachId: _coachId,
         salle: _salle.text.trim().isEmpty ? null : _salle.text.trim(),
         categorie: _categorie,
         debut: debut,
@@ -416,6 +422,26 @@ class _FormulaireCoursState extends ConsumerState<_FormulaireCours> {
     ),
   );
 
+  // Liste des comptes coach ; champ libre s'il n'y en a pas encore
+  Widget _choixCoach() {
+    final coachs = ref.watch(coachsProvider).value ?? const <Coach>[];
+    if (coachs.isEmpty) {
+      return TextField(controller: _coach, decoration: const InputDecoration(hintText: 'Coach'));
+    }
+    return DropdownButtonFormField<String?>(
+      value: _coachId,
+      isExpanded: true,
+      dropdownColor: TF.sureleve,
+      decoration: const InputDecoration(hintText: 'Coach'),
+      items: [
+        const DropdownMenuItem<String?>(value: null, child: Text('Sans coach')),
+        for (final c in coachs)
+          DropdownMenuItem<String?>(value: c.id, child: Text(c.nom, overflow: TextOverflow.ellipsis)),
+      ],
+      onChanged: (v) => setState(() => _coachId = v),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Padding(
@@ -434,7 +460,7 @@ class _FormulaireCoursState extends ConsumerState<_FormulaireCours> {
             const SizedBox(height: 10),
             Row(
               children: [
-                Expanded(child: TextField(controller: _coach, decoration: const InputDecoration(hintText: 'Coach'))),
+                Expanded(child: _choixCoach()),
                 const SizedBox(width: 10),
                 Expanded(child: TextField(controller: _salle, decoration: const InputDecoration(hintText: 'Salle'))),
               ],

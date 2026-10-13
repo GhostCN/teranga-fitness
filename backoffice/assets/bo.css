@@ -195,9 +195,28 @@ dialog h2 { margin-bottom: 4px; }
 .squelette { background: var(--carte); border-radius: var(--r-carte); min-height: 120px; animation: pulse 1s infinite alternate; }
 @keyframes pulse { from { opacity: 0.5; } to { opacity: 1; } }
 
+/* ---------- Planning ---------- */
+.semaine { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; align-items: start; }
+.jour { background: var(--surface); border: 1px solid var(--bord); border-radius: var(--r-carte); padding: 10px; min-height: 160px; display: flex; flex-direction: column; gap: 8px; }
+.jour.aujourdhui { border-color: var(--lime); }
+.jour-tete { display: flex; justify-content: space-between; align-items: baseline; padding: 2px 4px 6px; border-bottom: 1px solid var(--bord); }
+.jour-tete span { font-weight: 800; font-size: 18px; }
+.jour.aujourdhui .jour-tete span { color: var(--lime); }
+.seance { text-align: left; background: var(--carte); border: 1px solid var(--bord); border-radius: 12px; padding: 10px; cursor: pointer; display: flex; flex-direction: column; gap: 2px; width: 100%; }
+.seance:hover { border-color: var(--texte-3); }
+.seance .h { font-weight: 800; color: var(--lime); font-size: 13px; }
+.seance b { font-size: 13px; line-height: 1.3; }
+.seance small { color: var(--texte-2); font-size: 11px; line-height: 1.3; }
+.seance.passee { opacity: 0.65; }
+.seance.annulee { opacity: 0.45; }
+.seance.annulee b { text-decoration: line-through; }
+.remp-seance { display: block; height: 5px; background: var(--sureleve); border-radius: 999px; overflow: hidden; margin: 6px 0 2px; }
+.remp-seance span { display: block; height: 100%; background: var(--lime); border-radius: 999px; }
+
 /* ---------- Mobile ---------- */
 @media (max-width: 1100px) {
   .g3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .semaine { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .g-hero { grid-template-columns: 1fr; }
 }
 @media (max-width: 760px) {
@@ -206,7 +225,7 @@ dialog h2 { margin-bottom: 4px; }
   .marque, .nav .bas { display: none; }
   .nav a { white-space: nowrap; padding: 8px 12px; }
   .contenu { padding: 20px 16px 48px; }
-  .g2, .g3 { grid-template-columns: 1fr; }
+  .g2, .g3, .semaine { grid-template-columns: 1fr; }
   .formulaire { grid-template-columns: 1fr; }
   .hero-valeur { font-size: 32px; }
   .barre-h { grid-template-columns: 96px 1fr auto; }

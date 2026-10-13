@@ -21,6 +21,9 @@ class VitrinePage extends ConsumerWidget {
     final formules = ref.watch(formulesProvider);
     final planning = ref.watch(planningProvider);
     final profil = ref.watch(profilProvider).value;
+    // Comptes coach en priorité, sinon la liste saisie dans les réglages
+    final comptesCoach = ref.watch(coachsProvider).value ?? const <Coach>[];
+    final coachs = comptesCoach.isNotEmpty ? comptesCoach : reglages.coachs;
 
     return Scaffold(
       body: RefreshIndicator(
@@ -29,6 +32,7 @@ class VitrinePage extends ConsumerWidget {
           ref.invalidate(reglagesProvider);
           ref.invalidate(formulesProvider);
           ref.invalidate(planningProvider);
+          ref.invalidate(coachsProvider);
         },
         child: CustomScrollView(
           slivers: [
@@ -87,10 +91,7 @@ class VitrinePage extends ConsumerWidget {
                           ];
                     },
                   ),
-                  if (reglages.coachs.isNotEmpty) ...[
-                    const TitreSection('L’équipe des coachs'),
-                    _Coachs(reglages.coachs),
-                  ],
+                  if (coachs.isNotEmpty) ...[const TitreSection('L’équipe des coachs'), _Coachs(coachs)],
                   const SizedBox(height: 8),
                   _Acces(reglages: reglages),
                   const SizedBox(height: 32),

@@ -25,6 +25,7 @@ class Profil {
 
   bool get estStaff => role == 'staff' || role == 'admin';
   bool get estAdmin => role == 'admin';
+  bool get estCoach => role == 'coach';
 
   factory Profil.fromJson(Json j) => Profil(
     id: j['id'] as String,
@@ -107,6 +108,7 @@ class Cours {
   final String id;
   final String titre;
   final String? coach;
+  final String? coachId;
   final String? salle;
   final String categorie;
   final DateTime debut;
@@ -118,6 +120,7 @@ class Cours {
     required this.id,
     required this.titre,
     this.coach,
+    this.coachId,
     this.salle,
     required this.categorie,
     required this.debut,
@@ -134,6 +137,7 @@ class Cours {
     id: j['id'] as String,
     titre: j['titre'] as String,
     coach: j['coach'] as String?,
+    coachId: j['coach_id'] as String?,
     salle: j['salle'] as String?,
     categorie: (j['categorie'] as String?) ?? 'autre',
     debut: DateTime.parse(j['debut'] as String).toLocal(),
@@ -146,7 +150,16 @@ class Cours {
 class Coach {
   final String nom;
   final String specialite;
-  const Coach(this.nom, this.specialite);
+  final String? id;
+  final String? bio;
+  const Coach(this.nom, this.specialite, {this.id, this.bio});
+
+  factory Coach.fromJson(Json j) => Coach(
+    (j['nom'] as String?) ?? '',
+    (j['specialite'] as String?) ?? '',
+    id: j['id'] as String?,
+    bio: j['bio'] as String?,
+  );
 }
 
 class Reglages {

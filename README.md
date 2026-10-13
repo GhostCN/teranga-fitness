@@ -18,6 +18,8 @@ Design : maquettes Stitch « Teranga Fitness Dakar » (fond noir, lime `#C6FF3D`
 - **Encaissement** : formule (l'habituelle est présélectionnée) et moyen de paiement (Wave, Orange Money, espèces, carte). Le nouvel abonnement démarre le lendemain de l'échéance en cours.
 - **Cours** : création (catégorie, date, heure, durée, places), taux de remplissage, appel des inscrits (pointage), annulation.
 
+**Espace coach** (rôle `coach`) : ses cours du jour et des 14 prochains jours, remplissage, liste des inscrits et appel (pointage). Pas d'accès à l'encaissement, aux chiffres ni à la liste des membres. Sa fiche (spécialité, présentation) apparaît sur la vitrine.
+
 **Gestion** (4ᵉ onglet, admins uniquement) : chiffre d'affaires du mois, revenu à sécuriser, membres qui décrochent, formules et tarifs, paiements récents (annulation avec motif), équipe (rôles), réglages de la salle.
 
 ## Back-office web et tableau de bord
@@ -30,9 +32,11 @@ Dossier `backoffice/` : pages HTML/JS statiques (sans compilation), réservées 
   - membres actifs, nouveaux adhérents, taux de renouvellement, entrées par jour, remplissage et présence aux cours ;
   - graphiques : chiffre d'affaires par jour/semaine/mois, membres actifs, ventes par formule, moyens de paiement (avec le montant d'espèces à rapprocher de la caisse), heures de pointe (jour × heure), remplissage par cours ;
   - actions à mener avec bouton WhatsApp : abonnements qui expirent sous 7 jours (montant à sécuriser), membres actifs qui ne viennent plus, anciens membres à reconquérir ; classement des plus assidus.
+- **Planning** : semaine en calendrier (remplissage de chaque séance), cours récurrents (jour, heure, coach, salle, places), génération des séances sur 1 à 8 semaines sans doublon, modification ou annulation d'une séance avec liste des inscrits à prévenir par WhatsApp.
 - **Paiements** : filtre par dates, moyen et membre, total, export CSV (Excel), annulation avec motif.
 - **Membres** : recherche, filtres par statut, fiche (historique, passages, dernière visite), export CSV.
-- **Formules**, **Équipe**, **Réglages**.
+- **Formules**, **Équipe** (rôles membre, coach, staff, admin ; fiche des coachs), **Réglages**.
+- Tableau de bord : performance par coach (séances, remplissage, présence).
 
 Mise en ligne : copier `backoffice/assets/config.example.js` en `config.js` (URL + clé publishable), puis déposer le dossier `backoffice/` sur n'importe quel hébergement statique (Netlify, Vercel, GitHub Pages…).
 

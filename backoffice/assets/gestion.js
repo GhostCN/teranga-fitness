@@ -296,10 +296,11 @@ export async function pageEquipe(racine, moi) {
         <div class="liste-actions" id="resultats" style="margin-top:8px"></div></section>
     </div>
     <section class="carte" style="margin-top:16px"><h3>Rôles</h3>
-      <p class="discret" style="margin:6px 0 0"><b style="color:var(--texte)">Staff</b> : scanner les entrées, encaisser, gérer les cours et relancer les membres depuis l’application.<br>
+      <p class="discret" style="margin:6px 0 0"><b style="color:var(--texte)">Coach</b> : voit ses cours et leurs inscrits, fait l’appel. Apparaît sur la vitrine avec sa fiche.<br>
+      <b style="color:var(--texte)">Staff</b> : scanner les entrées, encaisser, gérer les cours et relancer les membres depuis l’application.<br>
       <b style="color:var(--texte)">Admin</b> : en plus, back-office, chiffres d’affaires, formules, réglages, équipe et annulation de paiements.</p></section>`;
 
-  const { data, error } = await sb.from('profiles').select('id, nom, numero, telephone, role').order('nom', { ascending: true });
+  const { data, error } = await sb.from('profiles').select('id, nom, numero, telephone, role, specialite, bio').order('nom', { ascending: true });
   if (error) return ($('#equipe').innerHTML = `<p class="erreur">${e(messageErreur(error))}</p>`);
 
   const definir = async (id, role) => {
@@ -309,14 +310,17 @@ export async function pageEquipe(racine, moi) {
     pageEquipe(racine, moi);
   };
   const choix = (p) => `<select class="champ" style="width:auto;min-height:34px;padding:4px 10px" data-role="${p.id}" ${p.id === moi ? 'disabled title="Vous ne pouvez pas modifier votre propre rôle"' : ''}>
-      ${['membre', 'staff', 'admin'].map((r) => `<option value="${r}" ${p.role === r ? 'selected' : ''}>${{ membre: 'Membre', staff: 'Staff', admin: 'Admin' }[r]}</option>`).join('')}</select>`;
+      ${['membre', 'coach', 'staff', 'admin'].map((r) => `<option value="${r}" ${p.role === r ? 'selected' : ''}>${{ membre: 'Membre', coach: 'Coach', staff: 'Staff', admin: 'Admin' }[r]}</option>`).join('')}</select>`;
   const ligne = (p) => `<div class="ligne"><span class="avatar">${e(initiales(p.nom))}</span>
-      <div class="infos"><b>${e(p.nom)}${p.id === moi ? ' (vous)' : ''}</b><small>${e(p.numero)} · ${e(telephone(p.telephone))}</small></div>${choix(p)}</div>`;
+      <div class="infos"><b>${e(p.nom)}${p.id === moi ? ' (vous)' : ''}</b><small>${p.role === 'coach' ? e(p.specialite || 'Spécialité à renseigner') : `${e(p.numero)} · ${e(telephone(p.telephone))}`}</small></div>
+      ${p.role === 'coach' ? `<button class="btn petit" data-fiche="${p.id}">Fiche</button>` : ''}${choix(p)}</div>`;
 
   const equipe = data.filter((p) => p.role !== 'membre');
   $('#equipe').innerHTML = `<div class="liste-actions">${equipe.map(ligne).join('')}</div>`;
-  const brancher = (zone) =>
+  const brancher = (zone) => {
     $$('[data-role]', zone).forEach((s) => s.addEventListener('change', () => definir(s.dataset.role, s.value)));
+    $$('[data-fiche]', zone).forEach((b) => b.addEventListener('click', () => ficheCoach(data.find((p) => p.id === b.dataset.fiche), () => pageEquipe(racine, moi))));
+  };
   brancher($('#equipe'));
   $('#q').addEventListener('input', () => {
     const q = $('#q').value.trim().toLowerCase().replace(/\s/g, '');
@@ -324,6 +328,31 @@ export async function pageEquipe(racine, moi) {
     $('#resultats').innerHTML = res.map(ligne).join('') || (q.length >= 2 ? '<p class="vide">Aucun membre trouvé</p>' : '');
     brancher($('#resultats'));
   });
+}
+
+function ficheCoach(p, apres) {
+  const d = document.createElement('dialog');
+  d.innerHTML = `<form method="dialog" class="formulaire">
+    <h2 class="plein">Fiche de ${e(p.nom)}</h2>
+    <p class="discret plein" style="margin:-8px 0 0">Affichée sur la vitrine de l’application.</p>
+    <div class="plein"><label class="libelle">Spécialité</label><input class="champ" name="specialite" maxlength="80" value="${e(p.specialite || '')}" placeholder="ex. Boxe & renforcement"></div>
+    <div class="plein"><label class="libelle">Présentation courte</label><textarea class="champ" name="bio" rows="3" maxlength="400">${e(p.bio || '')}</textarea></div>
+    <div class="actions-dialog plein"><button class="btn" value="annuler" formnovalidate>Annuler</button><button class="btn lime" value="ok">Enregistrer</button></div>
+  </form>`;
+  document.body.append(d);
+  d.addEventListener('close', async () => {
+    if (d.returnValue === 'ok') {
+      const v = Object.fromEntries(new FormData($('form', d)));
+      const { error } = await sb.rpc('maj_fiche_coach', { p_coach: p.id, p_specialite: v.specialite, p_bio: v.bio });
+      if (error) toast(messageErreur(error), true);
+      else {
+        toast('Fiche enregistrée');
+        apres();
+      }
+    }
+    d.remove();
+  });
+  d.showModal();
 }
 
 // ---------------------------------------------------------------------
@@ -340,7 +369,7 @@ export async function pageReglages(racine) {
     <div><label class="libelle">Capacité de la salle (personnes)</label><input class="champ" type="number" min="1" name="capacite" value="${s.capacite}"></div>
     <div class="plein"><label class="libelle">Adresse</label><input class="champ" name="adresse" value="${e(s.adresse || '')}"></div>
     <div><label class="libelle">Horaires (une ligne par plage)</label><textarea class="champ" rows="4" name="horaires">${e(s.horaires.join('\n'))}</textarea></div>
-    <div><label class="libelle">Coachs (« Nom — spécialité », un par ligne)</label><textarea class="champ" rows="4" name="coachs">${e(s.coachs.map((c) => `${c.nom} — ${c.specialite || ''}`).join('\n'))}</textarea></div>
+    <div><label class="libelle">Coachs affichés tant qu’aucun compte coach n’existe</label><textarea class="champ" rows="4" name="coachs">${e(s.coachs.map((c) => `${c.nom} — ${c.specialite || ''}`).join('\n'))}</textarea></div>
     <div><label class="libelle">Lien marchand Wave (optionnel)</label><input class="champ" name="lien_wave" value="${e(s.lien_wave || '')}" placeholder="https://pay.wave.com/m/…"></div>
     <div><label class="libelle">Code marchand Orange Money (optionnel)</label><input class="champ" name="code_om" value="${e(s.code_om || '')}"></div>
     <p class="discret plein" style="margin:0;font-size:13px">Les boutons Wave et Orange Money n’apparaissent sur la carte des membres que si ces champs sont remplis.</p>

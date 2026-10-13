@@ -13,7 +13,7 @@ declare
   moyens text[] := array['wave','wave','wave','wave','orange_money','orange_money','orange_money','especes','especes','carte'];
   f_seance uuid; f_semaine uuid; f_mensuel uuid; f_trim uuid; f_annuel uuid;
   m uuid; i int; arrivee date; d date; f record; profil_type float; assiduite float;
-  fin_abo date; prochain uuid; h int; jour date; c record; n int;
+  fin_abo date; prochain uuid; d_seance date; h int; jour date; c record; n int;
 begin
   select id into f_seance  from formules where nom = 'Séance';
   select id into f_semaine from formules where nom = 'Semaine';
@@ -83,25 +83,58 @@ begin
     end if;
   end loop;
 
-  -- Cours des 8 dernières semaines, avec inscriptions et présences
-  for jour in select generate_series(current_date - 56, current_date - 1, interval '1 day')::date loop
-    for c in select * from (values
-      ('Cardio boxe', 'Awa', 'Studio 1', 'combat', 7, 0, 45, 15),
-      ('Musculation guidée', 'Moussa', 'Plateau', 'musculation', 12, 0, 60, 10),
-      ('Zumba', 'Fatou', 'Studio 1', 'cardio', 18, 30, 60, 25),
-      ('Cross training', 'Ibrahima', 'Studio 2', 'cardio', 19, 30, 50, 12),
-      ('Yoga récupération', 'Aminata', 'Studio 2', 'mobilite', 9, 0, 60, 15)
-    ) as t(titre, coach, salle, categorie, hh, mm, duree, capacite) loop
-      continue when extract(isodow from jour) = 7 and c.titre <> 'Yoga récupération';
-      insert into cours (titre, coach, salle, categorie, debut, duree_min, capacite)
-      values (c.titre, c.coach, c.salle, c.categorie, jour + make_interval(hours => c.hh, mins => c.mm), c.duree, c.capacite)
+  -- Coachs (comptes) et modèles hebdomadaires des cours
+  delete from cours where modele_id is null and coach_id is null;  -- cours d'exemple du seed
+  for c in select * from (values
+    ('Awa Diallo', 'Boxe & renforcement', 'Ancienne boxeuse amateur, championne du Sénégal 2019.'),
+    ('Moussa Sarr', 'Force & musculation', 'Préparateur physique, spécialiste de la prise de masse.'),
+    ('Fatou Sy', 'Zumba & cardio', 'Danseuse, 8 ans de coaching à Dakar.'),
+    ('Ibrahima Faye', 'Cross training & Hyrox', 'Coach certifié CrossFit L2.'),
+    ('Aminata Ba', 'Yoga & mobilité', 'Professeure de yoga, récupération et souplesse.')
+  ) as t(nom, specialite, bio) loop
+    select p.id into m from profiles p join auth.users u on u.id = p.id
+    where p.nom = c.nom and u.email like 'coach%@teranga.test';
+    if m is null then
+      m := gen_random_uuid();
+      insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+                              raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
+      values ('00000000-0000-0000-0000-000000000000', m, 'authenticated', 'authenticated',
+              'coach-' || lower(split_part(c.nom, ' ', 1)) || '@teranga.test', '', now(), '{}',
+              jsonb_build_object('nom', c.nom, 'telephone', '77' || lpad((floor(random() * 10000000))::int::text, 7, '0')),
+              now() - interval '1 year', now());
+    end if;
+    update profiles set role = 'coach', specialite = c.specialite, bio = c.bio where id = m;
+    m := null;
+  end loop;
+
+  insert into modeles_cours (titre, categorie, coach_id, salle, jour, heure, duree_min, capacite)
+  select t.titre, t.categorie, p.id, t.salle, j, t.heure::time, t.duree, t.capacite
+  from (values
+    ('Cardio boxe', 'combat', 'Awa Diallo', 'Studio 1', array[1, 3, 5], '07:00', 45, 15),
+    ('Musculation guidée', 'musculation', 'Moussa Sarr', 'Plateau', array[2, 4, 6], '12:00', 60, 10),
+    ('Zumba', 'cardio', 'Fatou Sy', 'Studio 1', array[2, 4, 6], '18:30', 60, 25),
+    ('Cross training', 'cardio', 'Ibrahima Faye', 'Studio 2', array[1, 3, 5], '19:30', 50, 12),
+    ('Yoga récupération', 'mobilite', 'Aminata Ba', 'Studio 2', array[3, 7], '09:00', 60, 15)
+  ) as t(titre, categorie, coach, salle, jours, heure, duree, capacite)
+  join profiles p on p.nom = t.coach and p.role = 'coach'
+  cross join unnest(t.jours) as j;
+
+  -- Séances des 8 dernières semaines et des 2 prochaines, avec inscriptions et présences
+  for d_seance in select generate_series(current_date - 56, current_date + 14, interval '1 day')::date loop
+    for c in select mc.*, p.nom as nom_coach from modeles_cours mc left join profiles p on p.id = mc.coach_id
+             where mc.jour = extract(isodow from d_seance) loop
+      insert into cours (titre, coach, coach_id, salle, categorie, debut, duree_min, capacite, modele_id)
+      values (c.titre, c.nom_coach, c.coach_id, c.salle, c.categorie, d_seance + c.heure, c.duree_min, c.capacite, c.id)
       returning id into prochain;
+      -- Remplissage : les séances lointaines sont encore peu réservées
       n := least(c.capacite, floor(c.capacite * (case c.titre
              when 'Zumba' then 0.75 when 'Cross training' then 0.9 when 'Cardio boxe' then 0.65
-             when 'Yoga récupération' then 0.45 else 0.55 end) * (0.6 + random() * 0.6))::int);
+             when 'Yoga récupération' then 0.45 else 0.55 end) * (0.6 + random() * 0.6)
+             * (case when d_seance > current_date then greatest(0.15, 1 - (d_seance - current_date) / 10.0) else 1 end))::int);
       insert into reservations (cours_id, membre_id, created_at, present_at)
-      select prochain, a.membre_id, jour - 1, jour + make_interval(hours => c.hh, mins => c.mm)
-      from (select distinct membre_id from abonnements where jour between debut and fin and not annule) a
+      select prochain, a.membre_id, least(d_seance - 1, current_date),
+             case when d_seance < current_date then d_seance + c.heure end
+      from (select distinct membre_id from abonnements where d_seance between debut and fin and not annule) a
       order by random() limit n;
     end loop;
   end loop;
@@ -110,7 +143,7 @@ end $$;
 -- Environ 18 % d'absents parmi les inscrits (plus au cours du matin)
 update reservations r set present_at = null
 from cours c
-where c.id = r.cours_id
+where c.id = r.cours_id and r.present_at is not null
   and random() < case when extract(hour from c.debut) < 10 then 0.3 else 0.15 end;
 
 select

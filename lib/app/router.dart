@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../data/models.dart';
 import '../data/providers.dart';
 import '../features/auth/connexion_page.dart';
+import '../features/coach/mes_cours_page.dart';
 import '../features/membre/carte_page.dart';
 import '../features/membre/planning_page.dart';
 import '../features/membre/profil_page.dart';
@@ -28,10 +29,16 @@ abstract final class Routes {
   static const membres = '/staff/membres';
   static const cours = '/staff/cours';
   static const gestion = '/staff/gestion';
+  static const coursCoach = '/coach/cours';
+  static const profilCoach = '/coach/profil';
   static const resultatScan = '/staff/resultat';
   static const encaissement = '/staff/encaisser';
 
-  static String espace(Profil? p) => p?.estStaff == true ? accueilStaff : carte;
+  static String espace(Profil? p) => switch (p) {
+    final p? when p.estStaff => accueilStaff,
+    final p? when p.estCoach => coursCoach,
+    _ => carte,
+  };
 }
 
 final _racine = GlobalKey<NavigatorState>();
@@ -53,10 +60,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       final chemin = state.matchedLocation;
 
       if (chemin == Routes.connexion) return p != null ? Routes.espace(p) : null;
-      final protege = chemin.startsWith('/membre') || chemin.startsWith('/staff');
+      final protege = chemin.startsWith('/membre') || chemin.startsWith('/staff') || chemin.startsWith('/coach');
       if (protege && p == null) return Routes.connexion;
       if (chemin.startsWith('/staff') && p != null && !p.estStaff) return Routes.carte;
       if (chemin == Routes.gestion && p != null && !p.estAdmin) return Routes.accueilStaff;
+      if (chemin.startsWith('/coach') && p != null && !p.estCoach && !p.estAdmin) return Routes.espace(p);
       return null;
     },
     routes: [
@@ -71,6 +79,13 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(routes: [GoRoute(path: Routes.carte, builder: (_, __) => const CartePage())]),
           StatefulShellBranch(routes: [GoRoute(path: Routes.planning, builder: (_, __) => const PlanningPage())]),
           StatefulShellBranch(routes: [GoRoute(path: Routes.profil, builder: (_, __) => const ProfilPage())]),
+        ],
+      ),
+      StatefulShellRoute.indexedStack(
+        builder: (_, __, shell) => _Onglets(shell: shell, onglets: _ongletsCoach),
+        branches: [
+          StatefulShellBranch(routes: [GoRoute(path: Routes.coursCoach, builder: (_, __) => const MesCoursPage())]),
+          StatefulShellBranch(routes: [GoRoute(path: Routes.profilCoach, builder: (_, __) => const ProfilPage())]),
         ],
       ),
       StatefulShellRoute.indexedStack(
@@ -102,6 +117,11 @@ typedef _Onglet = ({IconData icone, IconData iconeActive, String label});
 const _ongletsMembre = <_Onglet>[
   (icone: Icons.qr_code_2_rounded, iconeActive: Icons.qr_code_2_rounded, label: 'Ma carte'),
   (icone: Icons.calendar_month_outlined, iconeActive: Icons.calendar_month_rounded, label: 'Planning'),
+  (icone: Icons.person_outline_rounded, iconeActive: Icons.person_rounded, label: 'Profil'),
+];
+
+const _ongletsCoach = <_Onglet>[
+  (icone: Icons.sports_outlined, iconeActive: Icons.sports_rounded, label: 'Mes cours'),
   (icone: Icons.person_outline_rounded, iconeActive: Icons.person_rounded, label: 'Profil'),
 ];
 

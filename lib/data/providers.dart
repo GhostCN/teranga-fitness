@@ -47,6 +47,30 @@ final planningProvider = FutureProvider<List<Cours>>((ref) async {
   return data.map(Cours.fromJson).toList();
 });
 
+/// Coachs (comptes) affichés sur la vitrine et proposés à la création d'un cours
+final coachsProvider = FutureProvider<List<Coach>>((ref) async {
+  if (!estConfigure) return const [];
+  final data = await sb.from('coachs_publics').select();
+  return data.map(Coach.fromJson).toList();
+});
+
+// ---------------------------------------------------------------------
+// Espace coach
+// ---------------------------------------------------------------------
+
+/// Cours du coach connecté : de la veille aux 14 prochains jours
+final mesCoursCoachProvider = FutureProvider<List<Cours>>((ref) async {
+  final profil = await ref.watch(profilProvider.future);
+  if (profil == null) return const [];
+  final data = await sb
+      .from('planning')
+      .select()
+      .eq('coach_id', profil.id)
+      .lte('debut', DateTime.now().add(const Duration(days: 14)).toUtc().toIso8601String())
+      .order('debut', ascending: true);
+  return data.map(Cours.fromJson).toList();
+});
+
 // ---------------------------------------------------------------------
 // Espace membre
 // ---------------------------------------------------------------------
@@ -155,6 +179,7 @@ abstract final class Depot {
   static Future<void> creerCours({
     required String titre,
     String? coach,
+    String? coachId,
     String? salle,
     required String categorie,
     required DateTime debut,
@@ -163,6 +188,7 @@ abstract final class Depot {
   }) => sb.from('cours').insert({
     'titre': titre,
     'coach': coach,
+    'coach_id': coachId,
     'salle': salle,
     'categorie': categorie,
     'debut': debut.toUtc().toIso8601String(),

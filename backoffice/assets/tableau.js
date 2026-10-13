@@ -51,7 +51,11 @@ export async function pageTableau(racine) {
 
   const { debut, fin } = bornes(periode);
   $('#sous-titre').textContent = `Du ${dateCourte(debut)} au ${dateCourte(fin)} · comparé à la période précédente de même durée`;
-  const { data: r, error } = await sb.rpc('rapport_business', { p_debut: debut, p_fin: fin });
+  const [{ data: r, error }, { data: coachs }] = await Promise.all([
+    sb.rpc('rapport_business', { p_debut: debut, p_fin: fin }),
+    sb.rpc('rapport_coachs', { p_debut: debut, p_fin: fin }),
+  ]);
+  if (r) r.coachs = coachs || [];
   if (error) {
     $('#tdb').innerHTML = `<div class="carte"><p class="erreur">${e(messageErreur(error))}</p></div>`;
     return;
@@ -114,6 +118,8 @@ function dessiner(r) {
       <section class="carte"><header><div><h2>Cours collectifs</h2><p>Remplissage et présence par type de cours</p></div></header><div id="t-cours"></div></section>
     </div>
 
+    <section class="carte" style="margin-top:16px"><header><div><h2>Coachs</h2><p>Séances données, remplissage et présence des inscrits sur la période</p></div></header><div id="t-coachs"></div></section>
+
     <h2 style="margin:32px 0 4px">Actions à mener</h2>
     <p class="discret" style="margin:0 0 16px">Listes à jour aujourd’hui, indépendantes de la période choisie</p>
     <div class="grille g3">
@@ -140,6 +146,7 @@ function dessiner(r) {
   $('#caisse').textContent = especes ? `Espèces : ${fcfa(especes.ca)} à rapprocher de la caisse (${especes.nb} paiements).` : '';
   chaleur($('#g-chaleur'), r.affluence);
   tableCours(r.cours);
+  tableCoachs(r.coachs);
   listeRelancer(r.a_relancer);
   listeRisque(r.a_risque);
   listePartis(r.partis);
@@ -209,6 +216,28 @@ function tableCours(cours) {
         return `<tr>
           <td><b>${e(c.titre)}</b></td>
           <td class="num">${c.seances}</td>
+          <td><div style="display:flex;align-items:center;gap:10px"><div class="jauge ${remp < 0.4 ? 'alerte' : ''}" style="flex:1"><div style="width:${Math.min(100, remp * 100)}%"></div></div><span class="num" style="width:42px;text-align:right">${pct(remp)}</span></div></td>
+          <td class="droite num">${pres == null ? '—' : pct(pres)}</td>
+        </tr>`;
+      })
+      .join('')}</tbody></table></div>`;
+}
+
+function tableCoachs(coachs) {
+  if (!coachs.length) {
+    $('#t-coachs').innerHTML = '<p class="vide">Aucun cours sur la période</p>';
+    return;
+  }
+  $('#t-coachs').innerHTML = `<div class="tableau-conteneur"><table>
+    <thead><tr><th>Coach</th><th>Séances</th><th>Inscrits</th><th>Remplissage</th><th class="droite">Présence</th></tr></thead>
+    <tbody>${coachs
+      .map((c) => {
+        const remp = c.places ? c.inscrits / c.places : 0;
+        const pres = c.inscrits_passes ? c.presents / c.inscrits_passes : null;
+        return `<tr>
+          <td><div class="personne"><span class="avatar">${e(initiales(c.coach))}</span><b>${e(c.coach)}</b></div></td>
+          <td class="num">${c.seances}</td>
+          <td class="num">${nombre(c.inscrits)} <small class="discret">/ ${nombre(c.places)}</small></td>
           <td><div style="display:flex;align-items:center;gap:10px"><div class="jauge ${remp < 0.4 ? 'alerte' : ''}" style="flex:1"><div style="width:${Math.min(100, remp * 100)}%"></div></div><span class="num" style="width:42px;text-align:right">${pct(remp)}</span></div></td>
           <td class="droite num">${pres == null ? '—' : pct(pres)}</td>
         </tr>`;

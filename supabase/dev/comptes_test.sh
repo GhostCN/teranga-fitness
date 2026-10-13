@@ -4,10 +4,11 @@
 #   membre : awa@teranga.test     / teranga-dev  (abonnement mensuel actif)
 #   membre : moussa@teranga.test  / teranga-dev  (expire dans 3 jours)
 #   membre : fatou@teranga.test   / teranga-dev  (expiré hier)
+#   coach  : coach@teranga.test   / teranga-dev  (Fatou Sy, coach Zumba)
 set -e
 API=http://127.0.0.1:55421
 ANON=$(supabase status -o json | python3 -c 'import json,sys;print(json.load(sys.stdin)["ANON_KEY"])')
-for u in "accueil|Aminata Fall|771112233" "awa|Awa Sow|772223344" "moussa|Moussa Diop|768901234" "fatou|Fatou Ndiaye|702345678"; do
+for u in "accueil|Aminata Fall|771112233" "awa|Awa Sow|772223344" "moussa|Moussa Diop|768901234" "fatou|Fatou Ndiaye|702345678" "coach|Fatou Sy|776665544"; do
   IFS='|' read -r login nom tel <<EOT
 $u
 EOT
@@ -16,6 +17,8 @@ EOT
 done
 docker exec -i supabase_db_teranga-fitness psql -U postgres -q <<'SQL'
 update profiles set role = 'admin' where id = (select id from auth.users where email = 'accueil@teranga.test');
+update profiles set role = 'coach', specialite = 'Zumba & cardio', bio = 'Danseuse, 8 ans de coaching à Dakar.'
+where id = (select id from auth.users where email = 'coach@teranga.test');
 insert into abonnements (membre_id, formule_id, debut, fin, montant, moyen_paiement, created_at)
 select p.id, f.id, x.debut, x.fin, f.prix, x.moyen, x.debut + interval '10 hours'
 from (values
