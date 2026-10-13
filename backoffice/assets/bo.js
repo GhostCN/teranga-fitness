@@ -1,0 +1,75 @@
+// Back-office : connexion (admins uniquement) et navigation entre les pages
+import { pageEquipe, pageFormules, pageMembres, pagePaiements, pageReglages } from './gestion.js';
+import { $, $$, e, messageErreur, sb } from './outils.js';
+import { pageTableau } from './tableau.js';
+
+const pages = {
+  tableau: pageTableau,
+  paiements: pagePaiements,
+  membres: pageMembres,
+  formules: pageFormules,
+  equipe: pageEquipe,
+  reglages: pageReglages,
+};
+
+let profil = null;
+
+async function demarrer() {
+  if (!window.TERANGA_CONFIG?.url) {
+    document.body.innerHTML = '<p style="padding:24px">Configurez <code>assets/config.js</code> (voir config.example.js).</p>';
+    return;
+  }
+  const { data } = await sb.auth.getSession();
+  await afficherSelonSession(data.session);
+  sb.auth.onAuthStateChange((_ev, session) => {
+    if (!session) afficherSelonSession(null);
+  });
+}
+
+async function afficherSelonSession(session) {
+  profil = null;
+  if (session) {
+    const { data } = await sb.from('profiles').select('id, nom, role').eq('id', session.user.id).single();
+    if (data?.role === 'admin') profil = data;
+    else {
+      await sb.auth.signOut();
+      $('#erreur-connexion').textContent = 'Ce compte n’a pas accès au back-office (rôle admin requis).';
+    }
+  }
+  $('#ecran-connexion').classList.toggle('cache', !!profil);
+  $('#ecran-app').classList.toggle('cache', !profil);
+  if (profil) {
+    $('#utilisateur').textContent = profil.nom;
+    router();
+  }
+}
+
+function router() {
+  if (!profil) return;
+  const id = location.hash.replace('#/', '') || 'tableau';
+  const page = pages[id] ? id : 'tableau';
+  $$('.nav a[data-page]').forEach((a) => a.classList.toggle('actif', a.dataset.page === page));
+  window.scrollTo(0, 0);
+  pages[page]($('#page'), profil.id).catch((err) => {
+    $('#page').innerHTML = `<div class="carte"><p class="erreur">${e(messageErreur(err))}</p></div>`;
+  });
+}
+
+$('#form-connexion').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  $('#erreur-connexion').textContent = '';
+  const { data, error } = await sb.auth.signInWithPassword({ email: $('#email').value.trim(), password: $('#mdp').value });
+  if (error) {
+    $('#erreur-connexion').textContent = error.message === 'Invalid login credentials' ? 'E-mail ou mot de passe incorrect' : error.message;
+    return;
+  }
+  afficherSelonSession(data.session);
+});
+
+$('#deconnexion').addEventListener('click', async (ev) => {
+  ev.preventDefault();
+  await sb.auth.signOut();
+});
+
+window.addEventListener('hashchange', router);
+demarrer();

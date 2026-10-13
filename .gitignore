@@ -48,3 +48,6 @@ app.*.map.json
 env.json
 env.local.json
 node_modules/
+
+# Back-office : configuration locale
+backoffice/assets/config.js

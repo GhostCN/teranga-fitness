@@ -103,6 +103,34 @@ final inscritsProvider = FutureProvider.family<List<Inscrit>, String>((ref, cour
 });
 
 // ---------------------------------------------------------------------
+// Gestion (admins)
+// ---------------------------------------------------------------------
+
+final resumeMoisProvider = FutureProvider<ResumeMois>((ref) async {
+  final n = DateTime.now();
+  String jour(DateTime d) => d.toIso8601String().substring(0, 10);
+  final r = await sb.rpc('rapport_business', params: {'p_debut': jour(DateTime(n.year, n.month)), 'p_fin': jour(n)});
+  return ResumeMois.fromJson(Map<String, dynamic>.from(r as Map));
+});
+
+final toutesFormulesProvider = FutureProvider<List<Formule>>((ref) async {
+  final data = await sb.from('formules').select().order('ordre', ascending: true);
+  return data.map(Formule.fromJson).toList();
+});
+
+final paiementsRecentsProvider = FutureProvider<List<Paiement>>((ref) async {
+  final data = await sb
+      .from('abonnements')
+      .select(
+        'id, montant, moyen_paiement, annule, motif_annulation, created_at, formules(nom), '
+        'membre:profiles!abonnements_membre_id_fkey(nom, numero)',
+      )
+      .order('created_at', ascending: false)
+      .limit(60);
+  return data.map(Paiement.fromJson).toList();
+});
+
+// ---------------------------------------------------------------------
 // Actions
 // ---------------------------------------------------------------------
 
@@ -143,6 +171,35 @@ abstract final class Depot {
   });
 
   static Future<void> annulerCours(String id) => sb.from('cours').update({'annule': true}).eq('id', id);
+
+  static Future<void> enregistrerFormule({
+    String? id,
+    required String nom,
+    String? description,
+    required int dureeJours,
+    required int prix,
+    required int ordre,
+    required bool actif,
+  }) {
+    final ligne = {
+      'nom': nom,
+      'description': description,
+      'duree_jours': dureeJours,
+      'prix': prix,
+      'ordre': ordre,
+      'actif': actif,
+    };
+    return id == null ? sb.from('formules').insert(ligne) : sb.from('formules').update(ligne).eq('id', id);
+  }
+
+  static Future<void> annulerPaiement(String id, String motif) =>
+      sb.rpc('annuler_abonnement', params: {'p_abonnement': id, 'p_motif': motif});
+
+  static Future<void> definirRole(String membreId, String role) =>
+      sb.rpc('definir_role', params: {'p_membre': membreId, 'p_role': role});
+
+  static Future<void> majReglages(Map<String, dynamic> valeurs) =>
+      sb.from('settings').update({...valeurs, 'updated_at': DateTime.now().toUtc().toIso8601String()}).eq('id', 1);
 
   static Future<void> pointer(String coursId, String membreId, bool present) => sb
       .from('reservations')

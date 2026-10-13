@@ -11,6 +11,7 @@ import '../features/membre/planning_page.dart';
 import '../features/membre/profil_page.dart';
 import '../features/staff/cours_page.dart';
 import '../features/staff/encaissement_page.dart';
+import '../features/staff/gestion_page.dart';
 import '../features/staff/membres_page.dart';
 import '../features/staff/resultat_scan_page.dart';
 import '../features/staff/scanner_page.dart';
@@ -26,6 +27,7 @@ abstract final class Routes {
   static const accueilStaff = '/staff/accueil';
   static const membres = '/staff/membres';
   static const cours = '/staff/cours';
+  static const gestion = '/staff/gestion';
   static const resultatScan = '/staff/resultat';
   static const encaissement = '/staff/encaisser';
 
@@ -54,6 +56,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       final protege = chemin.startsWith('/membre') || chemin.startsWith('/staff');
       if (protege && p == null) return Routes.connexion;
       if (chemin.startsWith('/staff') && p != null && !p.estStaff) return Routes.carte;
+      if (chemin == Routes.gestion && p != null && !p.estAdmin) return Routes.accueilStaff;
       return null;
     },
     routes: [
@@ -76,6 +79,8 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(routes: [GoRoute(path: Routes.accueilStaff, builder: (_, __) => const ScannerPage())]),
           StatefulShellBranch(routes: [GoRoute(path: Routes.membres, builder: (_, __) => const MembresPage())]),
           StatefulShellBranch(routes: [GoRoute(path: Routes.cours, builder: (_, __) => const CoursStaffPage())]),
+          // Dernier onglet, affiché aux admins uniquement
+          StatefulShellBranch(routes: [GoRoute(path: Routes.gestion, builder: (_, __) => const GestionPage())]),
         ],
       ),
       GoRoute(
@@ -104,16 +109,20 @@ const _ongletsStaff = <_Onglet>[
   (icone: Icons.qr_code_scanner_rounded, iconeActive: Icons.qr_code_scanner_rounded, label: 'Accueil'),
   (icone: Icons.group_outlined, iconeActive: Icons.group_rounded, label: 'Membres'),
   (icone: Icons.calendar_month_outlined, iconeActive: Icons.calendar_month_rounded, label: 'Cours'),
+  (icone: Icons.insights_outlined, iconeActive: Icons.insights_rounded, label: 'Gestion'),
 ];
 
-class _Onglets extends StatelessWidget {
+class _Onglets extends ConsumerWidget {
   const _Onglets({required this.shell, required this.onglets});
 
   final StatefulNavigationShell shell;
   final List<_Onglet> onglets;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    // L'onglet Gestion (dernier) n'apparaît que pour les admins
+    final admin = ref.watch(profilProvider).value?.estAdmin ?? false;
+    final visibles = onglets == _ongletsStaff && !admin ? onglets.sublist(0, onglets.length - 1) : onglets;
     return Scaffold(
       body: shell,
       bottomNavigationBar: DecoratedBox(
@@ -122,7 +131,7 @@ class _Onglets extends StatelessWidget {
           selectedIndex: shell.currentIndex,
           onDestinationSelected: (i) => shell.goBranch(i, initialLocation: i == shell.currentIndex),
           destinations: [
-            for (final o in onglets)
+            for (final o in visibles)
               NavigationDestination(icon: Icon(o.icone), selectedIcon: Icon(o.iconeActive), label: o.label),
           ],
         ),

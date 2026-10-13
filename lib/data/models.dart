@@ -24,6 +24,7 @@ class Profil {
   });
 
   bool get estStaff => role == 'staff' || role == 'admin';
+  bool get estAdmin => role == 'admin';
 
   factory Profil.fromJson(Json j) => Profil(
     id: j['id'] as String,
@@ -42,8 +43,18 @@ class Formule {
   final String? description;
   final int dureeJours;
   final int prix;
+  final int ordre;
+  final bool actif;
 
-  const Formule({required this.id, required this.nom, this.description, required this.dureeJours, required this.prix});
+  const Formule({
+    required this.id,
+    required this.nom,
+    this.description,
+    required this.dureeJours,
+    required this.prix,
+    this.ordre = 100,
+    this.actif = true,
+  });
 
   factory Formule.fromJson(Json j) => Formule(
     id: j['id'] as String,
@@ -51,6 +62,8 @@ class Formule {
     description: j['description'] as String?,
     dureeJours: j['duree_jours'] as int,
     prix: j['prix'] as int,
+    ordre: (j['ordre'] as int?) ?? 100,
+    actif: (j['actif'] as bool?) ?? true,
   );
 
   String get dureeLisible => switch (dureeJours) {
@@ -309,3 +322,85 @@ const categoriesCours = {
   'mobilite': 'Mobilité',
   'autre': 'Autre',
 };
+
+/// Paiement vu par un admin (onglet Gestion)
+class Paiement {
+  final String id;
+  final String membre;
+  final String numero;
+  final String formule;
+  final int montant;
+  final String moyen;
+  final DateTime date;
+  final bool annule;
+  final String? motifAnnulation;
+
+  const Paiement({
+    required this.id,
+    required this.membre,
+    required this.numero,
+    required this.formule,
+    required this.montant,
+    required this.moyen,
+    required this.date,
+    required this.annule,
+    this.motifAnnulation,
+  });
+
+  factory Paiement.fromJson(Json j) => Paiement(
+    id: j['id'] as String,
+    membre: ((j['membre'] as Json?)?['nom'] as String?) ?? 'Membre',
+    numero: ((j['membre'] as Json?)?['numero'] as String?) ?? '',
+    formule: ((j['formules'] as Json?)?['nom'] as String?) ?? 'Formule',
+    montant: j['montant'] as int,
+    moyen: j['moyen_paiement'] as String,
+    date: DateTime.parse(j['created_at'] as String).toLocal(),
+    annule: j['annule'] as bool,
+    motifAnnulation: j['motif_annulation'] as String?,
+  );
+}
+
+/// Résumé du mois pour l'onglet Gestion (fonction rapport_business)
+class ResumeMois {
+  final int ca;
+  final int caPrecedent;
+  final int paiements;
+  final int actifs;
+  final int nouveaux;
+  final int echus;
+  final int renouveles;
+  final int aRelancer;
+  final int aSecuriser;
+  final int aRisque;
+
+  const ResumeMois({
+    required this.ca,
+    required this.caPrecedent,
+    required this.paiements,
+    required this.actifs,
+    required this.nouveaux,
+    required this.echus,
+    required this.renouveles,
+    required this.aRelancer,
+    required this.aSecuriser,
+    required this.aRisque,
+  });
+
+  factory ResumeMois.fromJson(Json r) {
+    final k = r['kpis'] as Json;
+    final relancer = (r['a_relancer'] as List).cast<Json>();
+    int n(String c) => (k[c] as num?)?.toInt() ?? 0;
+    return ResumeMois(
+      ca: n('ca'),
+      caPrecedent: n('ca_prec'),
+      paiements: n('paiements'),
+      actifs: n('actifs'),
+      nouveaux: n('nouveaux'),
+      echus: n('echus'),
+      renouveles: n('renouveles'),
+      aRelancer: relancer.length,
+      aSecuriser: relancer.fold(0, (s, m) => s + ((m['prix'] as num?)?.toInt() ?? 0)),
+      aRisque: (r['a_risque'] as List).length,
+    );
+  }
+}

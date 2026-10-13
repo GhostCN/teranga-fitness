@@ -18,6 +18,24 @@ Design : maquettes Stitch « Teranga Fitness Dakar » (fond noir, lime `#C6FF3D`
 - **Encaissement** : formule (l'habituelle est présélectionnée) et moyen de paiement (Wave, Orange Money, espèces, carte). Le nouvel abonnement démarre le lendemain de l'échéance en cours.
 - **Cours** : création (catégorie, date, heure, durée, places), taux de remplissage, appel des inscrits (pointage), annulation.
 
+**Gestion** (4ᵉ onglet, admins uniquement) : chiffre d'affaires du mois, revenu à sécuriser, membres qui décrochent, formules et tarifs, paiements récents (annulation avec motif), équipe (rôles), réglages de la salle.
+
+## Back-office web et tableau de bord
+
+Dossier `backoffice/` : pages HTML/JS statiques (sans compilation), réservées aux comptes **admin**.
+
+- **Tableau de bord** (7 j, 30 j, mois en cours, 3 mois, 12 mois, comparé à la période précédente) :
+  - chiffre d'affaires encaissé, panier moyen, évolution ;
+  - « Ce qu'il faut retenir » : constats calculés (tendance, revenu à sécuriser, taux de renouvellement, heure de pointe, cours pleins ou vides, absentéisme, départs, part de Wave) ;
+  - membres actifs, nouveaux adhérents, taux de renouvellement, entrées par jour, remplissage et présence aux cours ;
+  - graphiques : chiffre d'affaires par jour/semaine/mois, membres actifs, ventes par formule, moyens de paiement (avec le montant d'espèces à rapprocher de la caisse), heures de pointe (jour × heure), remplissage par cours ;
+  - actions à mener avec bouton WhatsApp : abonnements qui expirent sous 7 jours (montant à sécuriser), membres actifs qui ne viennent plus, anciens membres à reconquérir ; classement des plus assidus.
+- **Paiements** : filtre par dates, moyen et membre, total, export CSV (Excel), annulation avec motif.
+- **Membres** : recherche, filtres par statut, fiche (historique, passages, dernière visite), export CSV.
+- **Formules**, **Équipe**, **Réglages**.
+
+Mise en ligne : copier `backoffice/assets/config.example.js` en `config.js` (URL + clé publishable), puis déposer le dossier `backoffice/` sur n'importe quel hébergement statique (Netlify, Vercel, GitHub Pages…).
+
 ## Structure
 
 ```
@@ -31,10 +49,11 @@ lib/
     ├── vitrine/    page publique
     ├── auth/       connexion / inscription
     ├── membre/     carte, planning, profil
-    └── staff/      scanner, résultat de scan, membres, encaissement, cours
+    └── staff/      scanner, résultat de scan, membres, encaissement, cours, gestion
+backoffice/         back-office web : index.html, assets/ (tableau de bord, gestion, graphiques)
 supabase/
 ├── migrations/     schéma + sécurité RLS, données d'exemple, ajouts du design
-└── dev/            comptes_test.sh (comptes de test pour la base locale)
+└── dev/            comptes_test.sh, donnees_demo.sql (base locale uniquement)
 ```
 
 ## Lancer en local
@@ -44,6 +63,7 @@ Prérequis : Flutter 3.29 (`fvm use 3.29.1`), Docker Desktop, Supabase CLI.
 ```bash
 supabase start                      # base locale + migrations (ports 55421-55429)
 ./supabase/dev/comptes_test.sh      # comptes de test (identifiants dans le script)
+docker exec -i supabase_db_teranga-fitness psql -U postgres < supabase/dev/donnees_demo.sql   # 6 mois de données fictives
 supabase status -o json             # récupérer PUBLISHABLE_KEY
 ```
 
@@ -54,6 +74,8 @@ fvm flutter run --dart-define-from-file=env.local.json
 ```
 
 Sans fichier d'environnement, l'application démarre en **mode démo** (vitrine seule).
+
+Back-office en local : créer `backoffice/assets/config.js` avec `http://127.0.0.1:55421`, puis `cd backoffice && python3 -m http.server 8093` et ouvrir http://localhost:8093.
 
 ## Mise en production
 

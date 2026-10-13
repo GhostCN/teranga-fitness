@@ -16,8 +16,8 @@ EOT
 done
 docker exec -i supabase_db_teranga-fitness psql -U postgres -q <<'SQL'
 update profiles set role = 'admin' where id = (select id from auth.users where email = 'accueil@teranga.test');
-insert into abonnements (membre_id, formule_id, debut, fin, montant, moyen_paiement)
-select p.id, f.id, x.debut, x.fin, f.prix, x.moyen
+insert into abonnements (membre_id, formule_id, debut, fin, montant, moyen_paiement, created_at)
+select p.id, f.id, x.debut, x.fin, f.prix, x.moyen, x.debut + interval '10 hours'
 from (values
   ('awa@teranga.test',    'Mensuel', current_date - 18, current_date + 11, 'wave'),
   ('awa@teranga.test',    'Séance',  current_date - 60, current_date - 60, 'especes'),
