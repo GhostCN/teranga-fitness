@@ -56,3 +56,6 @@ backoffice/assets/config1.js
 .fvm/
 
 backoffice/assets/config.js
+
+# Clé de signature Android
+android/key.properties

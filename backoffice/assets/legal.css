@@ -1,0 +1,16 @@
+/* Pages publiques (confidentialité, suppression de compte) aux couleurs du club */
+:root { color-scheme: dark; }
+body { margin: 0; background: #0e0f12; color: #e3e2e6; font: 16px/1.65 'Plus Jakarta Sans', system-ui, sans-serif; }
+main { max-width: 760px; margin: 0 auto; padding: 40px 16px 64px; }
+.marque { color: #c6ff3d; font-weight: 800; letter-spacing: 0.04em; margin: 0 0 12px; }
+h1 { font-size: 32px; line-height: 1.2; margin: 0 0 6px; color: #fff; }
+h2 { font-size: 20px; margin: 32px 0 8px; color: #fff; }
+.maj { color: #9da4b0; margin: 0 0 24px; font-size: 14px; }
+a { color: #c6ff3d; }
+b { color: #fff; }
+table { width: 100%; border-collapse: collapse; margin: 8px 0 16px; font-size: 15px; }
+th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid #2c303a; }
+th { color: #9da4b0; font-size: 13px; text-transform: uppercase; letter-spacing: 0.05em; }
+td:first-child { width: 42%; color: #fff; }
+li { margin: 4px 0; }
+@media (max-width: 560px) { td:first-child { width: auto; } table, tr, td { display: block; } th { display: none; } td { border: 0; padding: 4px 0; } tr { border-bottom: 1px solid #2c303a; padding: 10px 0; } }

@@ -11,6 +11,8 @@ fi
 rm -rf ../build/backoffice && mkdir -p ../build/backoffice/assets
 # La page en ligne charge toujours assets/config.js
 sed -E 's#assets/config[^"]*\.js#assets/config.js#' index.html > ../build/backoffice/index.html
+# Pages publiques (politique de confidentialité, suppression de compte)
+for f in *.html; do [ "$f" = index.html ] || cp "$f" ../build/backoffice/; done
 for f in assets/*; do
   case "$f" in assets/config*.js) ;; *) cp "$f" ../build/backoffice/assets/ ;; esac
 done

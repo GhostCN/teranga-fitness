@@ -1,0 +1,6 @@
+# Copier en android/key.properties (jamais dans git) et remplir.
+# storeFile : chemin absolu de la clé créée avec keytool (voir README).
+storePassword=
+keyPassword=
+keyAlias=upload
+storeFile=/Users/VOUS/cles-android/teranga-upload.jks

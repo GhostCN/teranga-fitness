@@ -1,11 +1,11 @@
 {
-    "name": "teranga_fitness",
-    "short_name": "teranga_fitness",
+    "name": "Teranga Fitness",
+    "short_name": "Teranga",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#0E0F12",
+    "theme_color": "#0E0F12",
+    "description": "Salle de sport Teranga Fitness, Dakar",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

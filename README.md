@@ -114,3 +114,28 @@ Back-office en local : créer `backoffice/assets/config1.js` avec `http://127.0.
 - Les chiffres de la vitrine (850 m², 12 coachs, vue océan) viennent de la maquette : à adapter dans `lib/features/vitrine/vitrine_page.dart`.
 - Les comptes sont créés par les membres eux-mêmes ; « Nouvel adhérent » envoie une invitation WhatsApp.
 - Le paiement se fait à l'accueil : l'application n'encaisse pas en ligne.
+
+## Publication sur les stores
+
+Textes, réponses aux questionnaires de confidentialité et captures : `store/fiche-store.md` et `store/captures/`.
+Identifiant définitif des deux apps : `sn.terangafitness.app`. Icône et écran de démarrage : `assets/icone/` (régénérer avec `fvm dart run flutter_launcher_icons` et `fvm dart run flutter_native_splash:create`).
+
+Avant chaque version, augmenter `version:` dans `pubspec.yaml` (ex. `1.0.1+2` : le nombre après `+` doit toujours augmenter).
+
+### Android (Play Store)
+
+1. Créer la clé de signature **une seule fois**, hors de OneDrive, et la sauvegarder (gestionnaire de mots de passe + copie sécurisée) :
+   ```bash
+   mkdir -p ~/cles-android && keytool -genkey -v -keystore ~/cles-android/teranga-upload.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload
+   ```
+2. Copier `android/key.properties.example` en `android/key.properties` (jamais dans git) et le remplir.
+3. Construire : `fvm flutter build appbundle --dart-define-from-file=env.json` → `build/app/outputs/bundle/release/app-release.aab`.
+4. Play Console (compte développeur Google, 25 $ une fois) : créer l'app, activer **Play App Signing**, envoyer l'`.aab` en test interne, remplir la fiche, la sécurité des données et la classification.
+
+### iOS (App Store)
+
+1. Compte **Apple Developer Program** (99 $/an) au nom du club ou du gérant.
+2. Sur developer.apple.com : créer l'identifiant d'app `sn.terangafitness.app`. Sur App Store Connect : créer l'app avec ce bundle ID.
+3. Ouvrir `ios/Runner.xcworkspace` dans Xcode → *Signing & Capabilities* → cocher *Automatically manage signing* et choisir l'équipe.
+4. Construire depuis un dossier **hors OneDrive** : `fvm flutter build ipa --dart-define-from-file=env.json`, puis envoyer `build/ios/ipa/*.ipa` avec l'app Transporter, ou *Product → Archive* dans Xcode.
+5. Tester avec TestFlight, puis soumettre avec le compte de démonstration (voir `store/fiche-store.md`).
