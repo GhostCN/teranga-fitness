@@ -44,6 +44,13 @@ Dossier `backoffice/` : pages HTML/JS statiques (sans compilation), réservées 
 
 Mise en ligne : copier `backoffice/assets/config.example.js` en `config1.js` (URL + clé publishable), puis déposer le dossier `backoffice/` sur n'importe quel hébergement statique (Netlify, Vercel, GitHub Pages…).
 
+## Adresses en ligne
+
+| | Adresse | Dossier à déposer sur Netlify |
+|---|---|---|
+| App (version web) | https://verdant-conkies-906999.netlify.app/ | `build/app-web` (`fvm flutter build web --release --dart-define-from-file=env.json`, puis copie de `build/web`) |
+| Back-office | https://tiny-puffpuff-8f9917.netlify.app/ | `build/backoffice` (`./backoffice/preparer.sh`) |
+
 ## Structure
 
 ```
