@@ -98,7 +98,7 @@ class CartePage extends ConsumerWidget {
                 ),
               ],
             ] else
-              _CartePass(profil: profil),
+              CartePass(profil: profil),
             // Coachs et équipe : accès permanent, pas d'abonnement à afficher
             if (sansFormule)
               const SizedBox.shrink()
@@ -189,15 +189,16 @@ class CartePage extends ConsumerWidget {
   }
 }
 
-class _CartePass extends ConsumerStatefulWidget {
-  const _CartePass({required this.profil});
+/// Carte d'accès avec QR dynamique (membre, coach, et équipe sur l'écran d'accueil staff)
+class CartePass extends ConsumerStatefulWidget {
+  const CartePass({super.key, required this.profil});
   final Profil profil;
 
   @override
-  ConsumerState<_CartePass> createState() => _CartePassState();
+  ConsumerState<CartePass> createState() => _CartePassState();
 }
 
-class _CartePassState extends ConsumerState<_CartePass> {
+class _CartePassState extends ConsumerState<CartePass> {
   Timer? _minuteur;
 
   @override
@@ -811,7 +812,7 @@ class _QrReplieState extends State<_QrReplie> {
 
   @override
   Widget build(BuildContext context) {
-    if (_ouvert) return _CartePass(profil: widget.profil);
+    if (_ouvert) return CartePass(profil: widget.profil);
     return CarteTF(
       onTap: () => setState(() => _ouvert = true),
       child: Row(

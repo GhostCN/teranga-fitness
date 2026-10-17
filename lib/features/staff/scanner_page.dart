@@ -1,4 +1,6 @@
 // Accueil équipe : affluence du jour, scanner QR et derniers passages
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,6 +13,7 @@ import '../../core/config.dart';
 import '../../core/format.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
+import '../membre/carte_page.dart';
 import '../../widgets/ui.dart';
 
 class ScannerPage extends ConsumerStatefulWidget {
@@ -26,11 +29,33 @@ class _ScannerPageState extends ConsumerState<ScannerPage> {
     detectionSpeed: DetectionSpeed.noDuplicates,
   );
   bool _occupe = false; // un scan est en cours de traitement
+  bool _modeScan = false; // par défaut : le QR de la personne de l'accueil ; caméra éteinte
+  Timer? _veille;
 
   @override
   void dispose() {
+    _veille?.cancel();
     _camera.dispose();
     super.dispose();
+  }
+
+  void _ouvrirScan() {
+    setState(() => _modeScan = true);
+    _armerVeille();
+  }
+
+  Future<void> _fermerScan() async {
+    _veille?.cancel();
+    await _camera.stop();
+    if (mounted) setState(() => _modeScan = false);
+  }
+
+  // La caméra s'éteint après une minute sans scan (batterie)
+  void _armerVeille() {
+    _veille?.cancel();
+    _veille = Timer(const Duration(minutes: 1), () {
+      if (mounted && !_occupe) _fermerScan();
+    });
   }
 
   Future<void> _valider(String token) => _controler(() => Depot.validerAcces(token));
@@ -40,7 +65,8 @@ class _ScannerPageState extends ConsumerState<ScannerPage> {
     if (_occupe) return;
     _occupe = true;
     HapticFeedback.mediumImpact();
-    await _camera.stop();
+    _veille?.cancel();
+    if (_modeScan) await _camera.stop();
     ResultatScan resultat;
     try {
       resultat = await verification();
@@ -50,7 +76,10 @@ class _ScannerPageState extends ConsumerState<ScannerPage> {
     ref.invalidate(passagesDuJourProvider);
     if (mounted) await context.push(Routes.resultatScan, extra: resultat);
     _occupe = false;
-    if (mounted) await _camera.start();
+    if (mounted && _modeScan) {
+      await _camera.start();
+      _armerVeille();
+    }
   }
 
   Future<void> _saisieManuelle() async {
@@ -66,6 +95,7 @@ class _ScannerPageState extends ConsumerState<ScannerPage> {
   @override
   Widget build(BuildContext context) {
     final passages = ref.watch(passagesDuJourProvider);
+    final profil = ref.watch(profilProvider).value;
     final capacite = (ref.watch(reglagesProvider).value ?? Reglages.parDefaut).capacite;
     // Entrées des membres uniquement (coachs et équipe exclus)
     final entrees = passages.value?.where((p) => p.autorise && !p.equipe).length ?? 0;
@@ -80,7 +110,12 @@ class _ScannerPageState extends ConsumerState<ScannerPage> {
           children: [
             _Affluence(entrees: entrees, capacite: capacite),
             const SizedBox(height: 4),
-            _ZoneScan(camera: _camera, onCode: _valider),
+            if (_modeScan)
+              _ZoneScan(camera: _camera, onCode: _valider, onFermer: _fermerScan)
+            else if (profil != null)
+              _MonQr(profil: profil, onScanner: _ouvrirScan)
+            else
+              const Squelette(lignes: 1, hauteur: 320),
             const SizedBox(height: 12),
             BoutonSecondaire(
               label: 'Saisir un numéro d’adhérent',
@@ -152,87 +187,113 @@ class _Affluence extends StatelessWidget {
   }
 }
 
-class _ZoneScan extends StatelessWidget {
-  const _ZoneScan({required this.camera, required this.onCode});
-  final MobileScannerController camera;
-  final ValueChanged<String> onCode;
+/// QR de la personne de l'accueil ; un appui ouvre le scanner
+class _MonQr extends StatelessWidget {
+  const _MonQr({required this.profil, required this.onScanner});
+  final Profil profil;
+  final VoidCallback onScanner;
 
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(TF.rCarte),
-      child: AspectRatio(
-        aspectRatio: 1,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            MobileScanner(
-              controller: camera,
-              onDetect: (capture) {
-                final code = capture.barcodes.firstOrNull?.rawValue;
-                if (code != null) onCode(code.trim());
-              },
-              errorBuilder:
-                  (context, erreur) => Container(
-                    color: TF.carte,
-                    padding: const EdgeInsets.all(24),
-                    alignment: Alignment.center,
-                    child: Column(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        GestureDetector(onTap: onScanner, child: CartePass(profil: profil)),
+        BoutonLime(label: 'Scanner une carte membre', icone: Icons.qr_code_scanner_rounded, onPressed: onScanner),
+      ],
+    );
+  }
+}
+
+class _ZoneScan extends StatelessWidget {
+  const _ZoneScan({required this.camera, required this.onCode, required this.onFermer});
+  final MobileScannerController camera;
+  final ValueChanged<String> onCode;
+  final VoidCallback onFermer; // retour au QR
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onFermer,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(TF.rCarte),
+        child: AspectRatio(
+          aspectRatio: 1,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              MobileScanner(
+                controller: camera,
+                onDetect: (capture) {
+                  final code = capture.barcodes.firstOrNull?.rawValue;
+                  if (code != null) onCode(code.trim());
+                },
+                errorBuilder:
+                    (context, erreur) => Container(
+                      color: TF.carte,
+                      padding: const EdgeInsets.all(24),
+                      alignment: Alignment.center,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.no_photography_outlined, color: TF.texte2, size: 40),
+                          const SizedBox(height: 12),
+                          Text(
+                            erreur.errorCode == MobileScannerErrorCode.permissionDenied
+                                ? 'Autorisez l’accès à la caméra dans les réglages du téléphone.'
+                                : 'Caméra indisponible. Utilisez la saisie manuelle.',
+                            style: TF.corps(14, couleur: TF.texte2),
+                            textAlign: TextAlign.center,
+                          ),
+                        ],
+                      ),
+                    ),
+              ),
+              const IgnorePointer(child: CustomPaint(painter: _Viseur())),
+              Positioned(
+                top: 12,
+                right: 12,
+                child: IconButton.filled(
+                  style: IconButton.styleFrom(
+                    backgroundColor: TF.sureleve.withValues(alpha: 0.9),
+                    foregroundColor: TF.texte,
+                  ),
+                  icon: const Icon(Icons.flashlight_on_outlined),
+                  onPressed: camera.toggleTorch,
+                ),
+              ),
+              Positioned(
+                left: 16,
+                right: 16,
+                bottom: 16,
+                child: Center(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: TF.fond.withValues(alpha: 0.8),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.no_photography_outlined, color: TF.texte2, size: 40),
-                        const SizedBox(height: 12),
+                        Container(
+                          width: 7,
+                          height: 7,
+                          decoration: const BoxDecoration(color: TF.lime, shape: BoxShape.circle),
+                        ),
+                        const SizedBox(width: 8),
                         Text(
-                          erreur.errorCode == MobileScannerErrorCode.permissionDenied
-                              ? 'Autorisez l’accès à la caméra dans les réglages du téléphone.'
-                              : 'Caméra indisponible. Utilisez la saisie manuelle.',
-                          style: TF.corps(14, couleur: TF.texte2),
-                          textAlign: TextAlign.center,
+                          'Visez le QR du membre · touchez pour revenir',
+                          style: TF.corps(12, poids: FontWeight.w600),
                         ),
                       ],
                     ),
                   ),
-            ),
-            const IgnorePointer(child: CustomPaint(painter: _Viseur())),
-            Positioned(
-              top: 12,
-              right: 12,
-              child: IconButton.filled(
-                style: IconButton.styleFrom(
-                  backgroundColor: TF.sureleve.withValues(alpha: 0.9),
-                  foregroundColor: TF.texte,
-                ),
-                icon: const Icon(Icons.flashlight_on_outlined),
-                onPressed: camera.toggleTorch,
-              ),
-            ),
-            Positioned(
-              left: 16,
-              right: 16,
-              bottom: 16,
-              child: Center(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: TF.fond.withValues(alpha: 0.8),
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 7,
-                        height: 7,
-                        decoration: const BoxDecoration(color: TF.lime, shape: BoxShape.circle),
-                      ),
-                      const SizedBox(width: 8),
-                      Text('Pointez la caméra vers le QR code du membre', style: TF.corps(12, poids: FontWeight.w600)),
-                    ],
-                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
