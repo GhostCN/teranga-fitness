@@ -1,6 +1,6 @@
 // POST /functions/v1/supprimer-compte  (utilisateur connecté : en-tête Authorization)
 // Supprime le compte de l'utilisateur : profil anonymisé (paiements passés conservés
-// sans nom pour la comptabilité), réservations à venir annulées, accès de connexion supprimé.
+// sans nom pour la comptabilité), réservations à venir annulées, photo effacée, accès de connexion supprimé.
 import { admin, corsHeaders, json } from "../_shared/compte.ts";
 
 Deno.serve(async (req) => {
@@ -15,6 +15,9 @@ Deno.serve(async (req) => {
 
   const { error: errAnonyme } = await admin.rpc("anonymiser_profil", { p_id: user.id });
   if (errAnonyme) return json({ error: errAnonyme.message }, 400);
+
+  // Photo d'identification effacée (absente : rien à faire)
+  await admin.storage.from("photos").remove([`${user.id}.jpg`]);
 
   // Suppression « douce » : la ligne reste pour les paiements, e-mail et téléphone sont effacés
   const { error: errSuppr } = await admin.auth.admin.deleteUser(user.id, true);

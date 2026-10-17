@@ -1,4 +1,6 @@
 // Providers Riverpod : lectures Supabase et actions (RPC)
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -23,6 +25,21 @@ final profilProvider = FutureProvider<Profil?>((ref) async {
   if (session == null) return null;
   final data = await sb.from('profiles').select().eq('id', session.user.id).single();
   return Profil.fromJson(data);
+});
+
+/// Écart entre l'horloge du serveur et celle du téléphone, pour le QR dynamique.
+/// Hors connexion : on se fie à l'heure du téléphone.
+final decalageHorlogeProvider = FutureProvider<Duration>((ref) async {
+  if (!estConfigure) return Duration.zero;
+  try {
+    final avant = DateTime.now();
+    final serveur = (await sb.rpc('heure_serveur') as num).toDouble();
+    final apres = DateTime.now();
+    final milieu = avant.add(apres.difference(avant) ~/ 2);
+    return Duration(milliseconds: (serveur * 1000).round() - milieu.millisecondsSinceEpoch);
+  } catch (_) {
+    return Duration.zero;
+  }
 });
 
 // ---------------------------------------------------------------------
@@ -87,6 +104,19 @@ final mesAbonnementsProvider = FutureProvider<List<Abonnement>>((ref) async {
   return data.map(Abonnement.fromJson).toList();
 });
 
+/// Formule demandée par le membre connecté, en attente de paiement à l'accueil
+final maDemandeProvider = FutureProvider<DemandeFormule?>((ref) async {
+  final profil = await ref.watch(profilProvider.future);
+  if (profil == null) return null;
+  final data =
+      await sb
+          .from('demandes_formule')
+          .select('formule_id, created_at, formules(nom, prix)')
+          .eq('membre_id', profil.id)
+          .maybeSingle();
+  return data == null ? null : DemandeFormule.fromJson(data);
+});
+
 final mesReservationsProvider = FutureProvider<Set<String>>((ref) async {
   final profil = await ref.watch(profilProvider.future);
   if (profil == null) return const {};
@@ -101,7 +131,10 @@ final mesReservationsProvider = FutureProvider<Set<String>>((ref) async {
 final membresProvider = FutureProvider<List<MembreStaff>>((ref) async {
   final data = await sb
       .from('profiles')
-      .select('id, nom, telephone, numero, role, abonnements!abonnements_membre_id_fkey(fin, annule, formules(nom))')
+      .select(
+        'id, nom, telephone, numero, role, abonnements!abonnements_membre_id_fkey(fin, annule, formules(nom)), '
+        'demandes_formule(formule_id, created_at, formules(nom, prix))',
+      )
       .isFilter('supprime_le', null)
       .order('nom', ascending: true);
   return data.map(MembreStaff.fromJson).toList();
@@ -116,6 +149,15 @@ final passagesDuJourProvider = FutureProvider<List<Passage>>((ref) async {
       .order('created_at', ascending: false)
       .limit(100);
   return data.map(Passage.fromJson).toList();
+});
+
+/// Photo d'identification d'un membre (fichier privé, lisible par l'équipe et par le membre)
+final photoMembreProvider = FutureProvider.family<Uint8List?, String>((ref, membreId) async {
+  try {
+    return await sb.storage.from('photos').download('$membreId.jpg');
+  } on StorageException {
+    return null;
+  }
 });
 
 // Fonction serveur : le coach reçoit les noms sans les téléphones
@@ -217,8 +259,32 @@ abstract final class Depot {
     return ResultatScan.fromJson(Map<String, dynamic>.from(r as Map));
   }
 
+  /// Entrée saisie par l'accueil avec le numéro TF- (sans QR)
+  static Future<ResultatScan> validerAccesNumero(String numero) async {
+    final r = await sb.rpc('valider_acces_numero', params: {'p_numero': numero});
+    return ResultatScan.fromJson(Map<String, dynamic>.from(r as Map));
+  }
+
+  /// Photo prise par l'accueil (remplace la précédente)
+  static Future<void> enregistrerPhoto(String membreId, Uint8List octets, {String? type}) async {
+    await sb.storage
+        .from('photos')
+        .uploadBinary(
+          '$membreId.jpg',
+          octets,
+          fileOptions: FileOptions(upsert: true, contentType: type ?? 'image/jpeg', cacheControl: '60'),
+        );
+    await sb.rpc('photo_enregistree', params: {'p_membre': membreId});
+  }
+
   static Future<void> encaisser({required String membreId, required String formuleId, required String moyen}) =>
       sb.rpc('enregistrer_abonnement', params: {'p_membre': membreId, 'p_formule': formuleId, 'p_moyen': moyen});
+
+  static Future<void> demanderFormule(String formuleId) => sb.rpc('demander_formule', params: {'p_formule': formuleId});
+
+  /// Sans membre : retire sa propre demande. Avec : l'équipe écarte la demande d'un membre
+  static Future<void> annulerDemandeFormule([String? membreId]) =>
+      sb.rpc('annuler_demande_formule', params: {'p_membre': membreId});
 
   static Future<void> creerCours({
     required String titre,

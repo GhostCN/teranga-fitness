@@ -12,6 +12,7 @@ class Profil {
   final String qrToken;
   final String numero;
   final DateTime creeLe;
+  final DateTime? photoLe;
 
   const Profil({
     required this.id,
@@ -21,6 +22,7 @@ class Profil {
     required this.qrToken,
     required this.numero,
     required this.creeLe,
+    this.photoLe,
   });
 
   bool get estStaff => role == 'staff' || role == 'admin';
@@ -35,6 +37,7 @@ class Profil {
     qrToken: j['qr_token'] as String,
     numero: (j['numero'] as String?) ?? '',
     creeLe: DateTime.parse(j['created_at'] as String),
+    photoLe: _date(j['photo_le']),
   );
 }
 
@@ -220,6 +223,8 @@ class MembreStaff {
   final String role;
   final DateTime? fin;
   final String? formule;
+  final DemandeFormule? demande; // formule demandée depuis l'app, à régler à l'accueil
+  final DateTime? photoLe;
 
   const MembreStaff({
     required this.id,
@@ -229,6 +234,8 @@ class MembreStaff {
     required this.role,
     this.fin,
     this.formule,
+    this.demande,
+    this.photoLe,
   });
 
   factory MembreStaff.fromJson(Json j) {
@@ -236,6 +243,9 @@ class MembreStaff {
         [for (final a in (j['abonnements'] as List? ?? const [])) a as Json].where((a) => a['annule'] != true).toList()
           ..sort((a, b) => (b['fin'] as String).compareTo(a['fin'] as String));
     final dernier = abos.isEmpty ? null : abos.first;
+    // Relation 1-1 : PostgREST renvoie un objet, ou une liste selon la version
+    final d = j['demandes_formule'];
+    final demande = d is List ? (d.isEmpty ? null : d.first as Json) : d as Json?;
     return MembreStaff(
       id: j['id'] as String,
       nom: (j['nom'] as String?) ?? '',
@@ -244,8 +254,27 @@ class MembreStaff {
       role: j['role'] as String,
       fin: _date(dernier?['fin']),
       formule: (dernier?['formules'] as Json?)?['nom'] as String?,
+      demande: demande == null ? null : DemandeFormule.fromJson(demande),
+      photoLe: _date(j['photo_le']),
     );
   }
+}
+
+/// Formule choisie par un membre dans l'application, en attente de paiement à l'accueil
+class DemandeFormule {
+  final String formuleId;
+  final String formule;
+  final int? prix;
+  final DateTime date;
+
+  const DemandeFormule({required this.formuleId, required this.formule, this.prix, required this.date});
+
+  factory DemandeFormule.fromJson(Json j) => DemandeFormule(
+    formuleId: j['formule_id'] as String,
+    formule: ((j['formules'] as Json?)?['nom'] as String?) ?? 'Formule',
+    prix: (j['formules'] as Json?)?['prix'] as int?,
+    date: DateTime.parse(j['created_at'] as String).toLocal(),
+  );
 }
 
 class Passage {
@@ -291,6 +320,7 @@ class ResultatScan {
   final String? formule;
   final int seancesMois;
   final String? role;
+  final DateTime? photoLe;
 
   bool get equipe => role == 'coach' || role == 'staff' || role == 'admin';
 
@@ -305,6 +335,7 @@ class ResultatScan {
     this.formule,
     this.seancesMois = 0,
     this.role,
+    this.photoLe,
   });
 
   factory ResultatScan.fromJson(Json j) => ResultatScan(
@@ -318,6 +349,7 @@ class ResultatScan {
     fin: _date(j['fin']),
     formule: j['formule'] as String?,
     seancesMois: (j['seances_mois'] as int?) ?? 0,
+    photoLe: _date(j['photo_le']),
   );
 }
 

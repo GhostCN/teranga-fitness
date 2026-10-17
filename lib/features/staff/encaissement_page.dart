@@ -10,6 +10,7 @@ import '../../core/format.dart';
 import '../../core/liens.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
+import '../../widgets/photo_membre.dart';
 import '../../widgets/ui.dart';
 
 class EncaissementPage extends ConsumerStatefulWidget {
@@ -24,6 +25,19 @@ class _EncaissementPageState extends ConsumerState<EncaissementPage> {
   String? _formuleId;
   String _moyen = 'wave';
   bool _chargement = false;
+  late DemandeFormule? _demande = widget.membre.demande;
+
+  Future<void> _ecarterDemande() async {
+    try {
+      await Depot.annulerDemandeFormule(widget.membre.id);
+      ref.invalidate(membresProvider);
+      if (!mounted) return;
+      setState(() => _demande = null);
+      afficherMessage(context, 'Demande écartée');
+    } catch (e) {
+      if (mounted) afficherMessage(context, messageErreur(e), erreur: true);
+    }
+  }
 
   static const _moyens = [
     ('wave', 'Wave', 'QR code / push mobile', Icons.waves_rounded, TF.wave),
@@ -98,9 +112,10 @@ class _EncaissementPageState extends ConsumerState<EncaissementPage> {
               child: EtatErreur(erreur: e, onReessayer: () => ref.invalidate(formulesProvider)),
             ),
         data: (liste) {
-          // Présélectionne la formule habituelle du membre, sinon la mensuelle
+          // Présélectionne la formule demandée dans l'app, sinon l'habituelle, sinon la mensuelle
           _formuleId ??=
-              (liste.where((f) => f.nom == m.formule).firstOrNull ??
+              (liste.where((f) => f.id == _demande?.formuleId).firstOrNull ??
+                      liste.where((f) => f.nom == m.formule).firstOrNull ??
                       liste.where((f) => f.dureeJours == 30).firstOrNull ??
                       liste.firstOrNull)
                   ?.id;
@@ -141,7 +156,14 @@ class _EncaissementPageState extends ConsumerState<EncaissementPage> {
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        AvatarInitiales(m.nom, taille: 64, statut: couleurStatut),
+                        PhotoMembre(
+                          membreId: m.id,
+                          nom: m.nom,
+                          aPhoto: m.photoLe != null,
+                          taille: 72,
+                          statut: couleurStatut,
+                          modifiable: true,
+                        ),
                         const SizedBox(width: 14),
                         Expanded(
                           child: Column(
@@ -192,12 +214,45 @@ class _EncaissementPageState extends ConsumerState<EncaissementPage> {
                   ],
                 ),
               ),
+              if (_demande != null)
+                Container(
+                  margin: const EdgeInsets.only(top: 12),
+                  padding: const EdgeInsets.fromLTRB(14, 12, 4, 4),
+                  decoration: BoxDecoration(
+                    color: TF.wave.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          const Icon(Icons.phone_iphone_rounded, size: 20, color: TF.wave),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              'Demandé dans l’app : ${_demande!.formule}',
+                              style: TF.corps(14, poids: FontWeight.w700),
+                            ),
+                          ),
+                          Text(dateCourte(_demande!.date), style: TF.corps(12, couleur: TF.texte2)),
+                          const SizedBox(width: 10),
+                        ],
+                      ),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton(onPressed: _ecarterDemande, child: const Text('Écarter la demande')),
+                      ),
+                    ],
+                  ),
+                ),
               const TitreSection('1. Formule à souscrire', icone: Icons.card_membership_rounded),
               for (final f in liste)
                 _CarteChoixFormule(
                   f,
                   selectionnee: f.id == _formuleId,
                   habituelle: f.nom == m.formule,
+                  demandee: f.id == _demande?.formuleId,
                   onTap: () => setState(() => _formuleId = f.id),
                 ),
               const TitreSection('2. Mode d’encaissement', icone: Icons.payments_outlined),
@@ -266,11 +321,18 @@ class _EncaissementPageState extends ConsumerState<EncaissementPage> {
 }
 
 class _CarteChoixFormule extends StatelessWidget {
-  const _CarteChoixFormule(this.f, {required this.selectionnee, required this.habituelle, required this.onTap});
+  const _CarteChoixFormule(
+    this.f, {
+    required this.selectionnee,
+    required this.habituelle,
+    this.demandee = false,
+    required this.onTap,
+  });
 
   final Formule f;
   final bool selectionnee;
   final bool habituelle;
+  final bool demandee;
   final VoidCallback onTap;
 
   @override
@@ -298,6 +360,7 @@ class _CarteChoixFormule extends StatelessWidget {
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Text(f.nom, style: TF.corps(16, poids: FontWeight.w700)),
+                    if (demandee) const Pastille('Demandée', couleur: TF.wave, point: false),
                     if (habituelle) const Pastille('Habituel', couleur: TF.lime, point: false),
                   ],
                 ),

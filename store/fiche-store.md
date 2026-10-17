@@ -12,8 +12,8 @@ Textes prêts à copier. Les éléments entre [crochets] sont à compléter.
 | Catégorie | Santé et remise en forme (Health & Fitness) |
 | Langue principale | Français |
 | Prix | Gratuit, sans achat intégré |
-| Politique de confidentialité | `https://[ADRESSE DU BACK-OFFICE]/confidentialite.html` |
-| Suppression de compte (Google) | `https://[ADRESSE DU BACK-OFFICE]/suppression-compte.html` |
+| Politique de confidentialité | `https://tiny-puffpuff-8f9917.netlify.app/confidentialite.html` |
+| Suppression de compte (Google) | `https://tiny-puffpuff-8f9917.netlify.app/suppression-compte.html` |
 | Assistance | WhatsApp +221 77 820 40 40 · [E-MAIL] |
 
 ## Textes
@@ -70,7 +70,7 @@ Apple (et souvent Google) exigent un compte pour tester l'app. À créer **dans 
 | Informations personnelles | Nom, adresse e-mail, numéro de téléphone, identifiants utilisateur — *Fonctionnement de l'app, Gestion du compte* — obligatoire |
 | Informations financières | Historique d'achats (abonnements) — *Fonctionnement de l'app* — obligatoire. Aucune donnée de carte |
 | Activité dans l'app | Autres actions (réservations, passages à l'accueil) — *Fonctionnement de l'app, Statistiques* |
-| Photos et vidéos | Non collectées (la caméra lit les QR codes sans enregistrer d'image) |
+| Photos et vidéos | Photos : oui — photo d'identification du membre prise par l'accueil (*Fonctionnement de l'app*, vérification à l'entrée), non partagée, supprimée avec le compte |
 | Localisation, contacts, publicité | Non |
 
 ## App Store — Confidentialité de l'app (« App Privacy »)
@@ -78,6 +78,7 @@ Apple (et souvent Google) exigent un compte pour tester l'app. À créer **dans 
 Données **liées à l'utilisateur**, utilisées pour la **fonctionnalité de l'app** uniquement, **pas de suivi** :
 
 - Coordonnées : nom, adresse e-mail, numéro de téléphone
+- Contenu utilisateur : photos (photo d'identification prise à l'accueil)
 - Identifiants : identifiant utilisateur
 - Achats : historique d'achats
 - Utilisation : interactions avec le produit (réservations, passages)

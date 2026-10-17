@@ -8,6 +8,7 @@ import '../../app/theme.dart';
 import '../../core/format.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
+import '../../widgets/photo_membre.dart';
 import '../../widgets/ui.dart';
 
 class ResultatScanPage extends ConsumerWidget {
@@ -86,7 +87,13 @@ class ResultatScanPage extends ConsumerWidget {
                             Stack(
                               clipBehavior: Clip.none,
                               children: [
-                                AvatarInitiales(nom, taille: 84),
+                                PhotoMembre(
+                                  membreId: r.membreId,
+                                  nom: nom,
+                                  aPhoto: r.photoLe != null,
+                                  taille: 116,
+                                  modifiable: r.membreId != null,
+                                ),
                                 Positioned(
                                   right: -4,
                                   bottom: -4,
@@ -122,6 +129,21 @@ class ResultatScanPage extends ConsumerWidget {
                             ),
                           ],
                         ),
+                        if (r.membreId != null && r.photoLe == null) ...[
+                          const SizedBox(height: 14),
+                          Row(
+                            children: [
+                              const Icon(Icons.photo_camera_outlined, size: 18, color: TF.alerte),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  'Pas encore de photo : touchez l’avatar pour la prendre maintenant.',
+                                  style: TF.corps(13, poids: FontWeight.w600, couleur: TF.alerte),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                         const SizedBox(height: 18),
                         if (ok)
                           Container(
@@ -147,7 +169,7 @@ class ResultatScanPage extends ConsumerWidget {
                             ),
                           )
                         else ...[
-                          if (r.membreId != null)
+                          if (r.membreId != null && (r.fin == null || r.fin!.isBefore(aujourdhui())))
                             Container(
                               padding: const EdgeInsets.all(14),
                               decoration: BoxDecoration(
@@ -179,7 +201,7 @@ class ResultatScanPage extends ConsumerWidget {
                                 ],
                               ),
                             ),
-                          if (r.membreId != null) ...[
+                          if (r.membreId != null && (r.fin == null || r.fin!.isBefore(aujourdhui()))) ...[
                             const SizedBox(height: 14),
                             BoutonLime(
                               label: 'Renouveler maintenant',

@@ -8,7 +8,8 @@ Design : maquettes Stitch « Teranga Fitness Dakar » (fond noir, lime `#C6FF3D`
 **Vitrine** (sans compte) : formules et tarifs, prochains cours, coachs, adresse et itinéraire, horaires, contact WhatsApp.
 
 **Espace membre**
-- **Ma carte** : QR code d'accès, numéro d'adhérent (TF-1001…), jours restants, alerte d'échéance, renouvellement via WhatsApp (et liens Wave / Orange Money si renseignés), historique des règlements. Le QR code peut être régénéré (l'ancien devient invalide).
+- **Ma carte** : QR code d'accès, numéro d'adhérent (TF-1001…), jours restants, alerte d'échéance, renouvellement via WhatsApp (et liens Wave / Orange Money si renseignés), historique des règlements. **QR dynamique** : le code change toutes les 30 s (HMAC-SHA256 du secret du membre, calculé dans le téléphone, fonctionne hors connexion, horloge recalée sur le serveur), n'est accepté qu'une fois et seulement pendant ±30 s : une capture d'écran partagée ne sert à rien. Anti-retour : un membre déjà entré est refusé au scan pendant `delai_reentree_min` (120 min par défaut, réglable dans le back-office).
+- **Choix de formule** : le membre choisit une formule (durée, contenu, prix, prix par jour) ; la demande apparaît à l'accueil et dans le back-office, et disparaît dès l'encaissement. Sans formule active (nouveau membre ou abonnement expiré), la carte affiche d'abord les formules et replie le QR (toujours utile à l'accueil pour retrouver le membre).
 - **Planning** : 7 jours, filtres Cardio / Musculation / Combat / Mobilité, réservation et annulation. Le serveur refuse si le cours est complet, commencé, ou si l'abonnement ne couvre pas la date ; un verrou empêche deux membres de prendre la dernière place.
 - **Profil** : nom, téléphone, aide WhatsApp, déconnexion.
 - **Connexion** par e-mail ou par numéro de téléphone (un numéro = un seul compte).
@@ -16,9 +17,9 @@ Design : maquettes Stitch « Teranga Fitness Dakar » (fond noir, lime `#C6FF3D`
 - **Suppression du compte** depuis le profil : profil anonymisé, réservations à venir annulées, connexion supprimée ; les paiements passés restent, sans nom, pour la comptabilité.
 
 **Espace équipe** (rôle `staff` ou `admin`)
-- **Accueil** : entrées du jour / capacité (membres uniquement : coachs et équipe entrent librement, hors statistiques), scanner QR (ou saisie du numéro TF-…), fiche « Accès autorisé / refusé » avec motif, formule, échéance et fréquentation du mois ; renouvellement direct si refusé.
-- **Membres** : recherche (nom, téléphone, numéro), filtres Actifs / Expirent sous 7 j / Expirés, relance WhatsApp pré-remplie, invitation d'un nouvel adhérent.
-- **Encaissement** : formule (l'habituelle est présélectionnée) et moyen de paiement (Wave, Orange Money, espèces, carte). Le nouvel abonnement démarre le lendemain de l'échéance en cours.
+- **Accueil** : entrées du jour / capacité (membres uniquement : coachs et équipe entrent librement, hors statistiques), scanner QR (ou saisie du numéro TF-…, enregistrée comme entrée manuelle et non soumise à l'anti-retour), fiche « Accès autorisé / refusé » avec **photo du membre** (prise par l'accueil en touchant l'avatar, sur la fiche de scan ou d'encaissement ; le membre ne peut pas la changer), motif, formule, échéance et fréquentation du mois ; renouvellement direct si refusé.
+- **Membres** : recherche (nom, téléphone, numéro), filtres Demandes / Actifs / Expirent sous 7 j / Expirés, relance WhatsApp pré-remplie, invitation d'un nouvel adhérent.
+- **Encaissement** : formule (celle demandée dans l'app, sinon l'habituelle, est présélectionnée ; une demande peut être écartée) et moyen de paiement (Wave, Orange Money, espèces, carte). Le nouvel abonnement démarre le lendemain de l'échéance en cours.
 - **Cours** : création (catégorie, date, heure, durée, places), taux de remplissage, appel des inscrits (pointage), annulation.
 
 **Espace coach** (rôle `coach`) : sa carte QR d'accès à la salle (accès permanent, sans abonnement), ses cours du jour et des 14 prochains jours, remplissage, liste des inscrits (sans leur téléphone) et appel (pointage). Pas d'accès à l'encaissement, aux chiffres ni à la liste des membres. Sa fiche (spécialité, présentation) apparaît sur la vitrine.
@@ -37,7 +38,7 @@ Dossier `backoffice/` : pages HTML/JS statiques (sans compilation), réservées 
   - actions à mener avec bouton WhatsApp : abonnements qui expirent sous 7 jours (montant à sécuriser), membres actifs qui ne viennent plus, anciens membres à reconquérir ; classement des plus assidus.
 - **Planning** : semaine en calendrier (remplissage de chaque séance), cours récurrents (jour, heure, coach, salle, places), génération des séances sur 1 à 8 semaines sans doublon, modification ou annulation d'une séance avec liste des inscrits à prévenir par WhatsApp.
 - **Paiements** : filtre par dates, moyen et membre, total, export CSV (Excel), annulation avec motif.
-- **Membres** : recherche, filtres par statut, fiche (historique, passages, dernière visite), export CSV.
+- **Membres** : recherche, filtres par statut et « Demandes app », fiche (historique, passages, dernière visite), **attribution d'un abonnement** (formule demandée présélectionnée, dates calculées, même règle que l'accueil), export CSV.
 - **Formules**, **Équipe** (rôles membre, coach, staff, admin ; fiche des coachs), **Réglages**.
 - Tableau de bord : performance par coach (séances, remplissage, présence).
 

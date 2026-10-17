@@ -13,8 +13,6 @@ import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../../widgets/ui.dart';
 
-final _uuid = RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$', caseSensitive: false);
-
 class ScannerPage extends ConsumerStatefulWidget {
   const ScannerPage({super.key});
 
@@ -35,17 +33,17 @@ class _ScannerPageState extends ConsumerState<ScannerPage> {
     super.dispose();
   }
 
-  Future<void> _valider(String token) async {
+  Future<void> _valider(String token) => _controler(() => Depot.validerAcces(token));
+
+  // Le serveur vérifie le code (signature, expiration, usage unique, anti-retour)
+  Future<void> _controler(Future<ResultatScan> Function() verification) async {
     if (_occupe) return;
     _occupe = true;
     HapticFeedback.mediumImpact();
     await _camera.stop();
     ResultatScan resultat;
     try {
-      resultat =
-          _uuid.hasMatch(token)
-              ? await Depot.validerAcces(token)
-              : const ResultatScan(autorise: false, motif: 'Ce QR code n’est pas une carte de membre');
+      resultat = await verification();
     } catch (e) {
       resultat = ResultatScan(autorise: false, motif: messageErreur(e));
     }
@@ -62,17 +60,7 @@ class _ScannerPageState extends ConsumerState<ScannerPage> {
       builder: (c) => const _SaisieNumero(),
     );
     if (numero == null || numero.isEmpty) return;
-    try {
-      final normalise = numero.toUpperCase().startsWith('TF-') ? numero.toUpperCase() : 'TF-$numero';
-      final r = await sb.from('profiles').select('qr_token').eq('numero', normalise).maybeSingle();
-      if (r == null) {
-        if (mounted) afficherMessage(context, 'Aucun adhérent $normalise', erreur: true);
-        return;
-      }
-      await _valider(r['qr_token'] as String);
-    } catch (e) {
-      if (mounted) afficherMessage(context, messageErreur(e), erreur: true);
-    }
+    await _controler(() => Depot.validerAccesNumero(numero.trim()));
   }
 
   @override

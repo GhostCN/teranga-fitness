@@ -126,27 +126,35 @@ export async function pageMembres(racine) {
     <div class="barre-outils">
       <input class="champ recherche" id="q" placeholder="Nom, téléphone ou numéro TF-…" />
       <div class="segment" role="group" aria-label="Statut">
-        ${[['tous', 'Tous'], ['actif', 'Actifs'], ['bientot', 'Expirent sous 7 j'], ['expire', 'Expirés'], ['aucun', 'Sans abonnement']]
+        ${[['tous', 'Tous'], ['demande', 'Demandes app'], ['actif', 'Actifs'], ['bientot', 'Expirent sous 7 j'], ['expire', 'Expirés'], ['aucun', 'Sans abonnement']]
           .map(([id, nom], i) => `<button data-f="${id}" aria-pressed="${i === 0}">${nom}</button>`).join('')}
       </div>
     </div>
     <section class="carte" id="liste">${charge}</section>`;
 
-  const { data, error } = await sb
-    .from('profiles')
-    .select('id, nom, telephone, numero, role, created_at, abonnements!abonnements_membre_id_fkey(fin, annule, montant, formules(nom))')
-    .is('supprime_le', null)
-    .order('nom', { ascending: true });
-  if (error) return ($('#liste').innerHTML = `<p class="erreur">${e(messageErreur(error))}</p>`);
-
-  const membres = data.map((m) => {
-    const abos = m.abonnements.filter((a) => !a.annule).sort((a, b) => b.fin.localeCompare(a.fin));
-    return { ...m, fin: abos[0]?.fin, formule: abos[0]?.formules?.nom, total: abos.reduce((s, a) => s + a.montant, 0), nbAbos: abos.length };
-  });
+  let membres = [];
+  const charger = async () => {
+    const { data, error } = await sb
+      .from('profiles')
+      .select('id, nom, telephone, numero, role, created_at, photo_le, abonnements!abonnements_membre_id_fkey(fin, annule, montant, formules(nom)), demandes_formule(formule_id, created_at, formules(nom, prix))')
+      .is('supprime_le', null)
+      .order('nom', { ascending: true });
+    if (error) return ($('#liste').innerHTML = `<p class="erreur">${e(messageErreur(error))}</p>`);
+    membres = data.map((m) => {
+      const abos = m.abonnements.filter((a) => !a.annule).sort((a, b) => b.fin.localeCompare(a.fin));
+      // Relation 1-1 : objet, ou liste selon la version de l'API
+      const demande = Array.isArray(m.demandes_formule) ? m.demandes_formule[0] : m.demandes_formule;
+      return { ...m, demande: demande || null, fin: abos[0]?.fin, formule: abos[0]?.formules?.nom, total: abos.reduce((s, a) => s + a.montant, 0), nbAbos: abos.length };
+    });
+    const nbDemandes = membres.filter((m) => m.demande).length;
+    $('[data-f="demande"]').textContent = nbDemandes ? `Demandes app (${nbDemandes})` : 'Demandes app';
+    afficher();
+  };
   let filtre = 'tous';
   const filtres = () => {
     const q = $('#q').value.trim().toLowerCase().replace(/\s/g, '');
-    return membres.filter((m) => (filtre === 'tous' || statut(m).cle === filtre) && (!q || `${m.nom}${m.telephone}${m.numero}`.toLowerCase().replace(/\s/g, '').includes(q)));
+    const garde = (m) => filtre === 'tous' || (filtre === 'demande' ? !!m.demande : statut(m).cle === filtre);
+    return membres.filter((m) => garde(m) && (!q || `${m.nom}${m.telephone}${m.numero}`.toLowerCase().replace(/\s/g, '').includes(q)));
   };
   const afficher = () => {
     const liste = filtres();
@@ -161,13 +169,13 @@ export async function pageMembres(racine) {
             <td><div class="personne"><span class="avatar">${e(initiales(m.nom))}</span><div><b>${e(m.nom || 'Sans nom')}</b><small>${e(m.numero)}${m.role !== 'membre' ? ' · équipe' : ''}</small></div></div></td>
             <td class="num">${e(telephone(m.telephone))}</td>
             <td>${e(m.formule || '—')}</td>
-            <td>${statut(m).html}</td>
+            <td>${statut(m).html}${m.demande ? `<br><span class="pastille p-info" style="margin-top:6px" title="Demandée dans l’application le ${dateCourte(m.demande.created_at)}">Demande : ${e(m.demande.formules?.nom)}</span>` : ''}</td>
             <td class="droite num">${fcfa(m.total)}<br><small class="discret">${m.nbAbos} paiement${m.nbAbos > 1 ? 's' : ''}</small></td>
           </tr>`,
           )
           .join('')}</tbody></table></div>`
       : '<p class="vide">Aucun membre ne correspond</p>';
-    $$('tr[data-id]').forEach((tr) => tr.addEventListener('click', () => ficheMembre(membres.find((m) => m.id === tr.dataset.id))));
+    $$('tr[data-id]').forEach((tr) => tr.addEventListener('click', () => ficheMembre(membres.find((m) => m.id === tr.dataset.id), charger)));
   };
   $('#q').addEventListener('input', afficher);
   $$('.segment button').forEach((b) =>
@@ -186,15 +194,16 @@ export async function pageMembres(racine) {
       { titre: 'Dernière formule', valeur: (m) => m.formule },
       { titre: 'Fin d’abonnement', valeur: (m) => (m.fin ? dateCourte(m.fin) : '') },
       { titre: 'Total payé (FCFA)', valeur: (m) => m.total },
+      { titre: 'Formule demandée', valeur: (m) => m.demande?.formules?.nom || '' },
     ], filtres()),
   );
-  afficher();
+  charger();
 }
 
-async function ficheMembre(m) {
+async function ficheMembre(m, apres) {
   const d = document.createElement('dialog');
   d.style.width = 'min(720px, calc(100vw - 32px))';
-  d.innerHTML = `<div class="personne" style="margin-bottom:16px"><span class="avatar" style="width:52px;height:52px;font-size:18px">${e(initiales(m.nom))}</span>
+  d.innerHTML = `<div class="personne" style="margin-bottom:16px"><span class="avatar" id="photo" style="width:72px;height:72px;font-size:22px;overflow:hidden">${e(initiales(m.nom))}</span>
       <div><h2>${e(m.nom)}</h2><small>${e(m.numero)} · ${e(telephone(m.telephone))} · inscrit le ${dateCourte(m.created_at)}</small></div></div>
     <div id="fiche">${charge}</div>
     <div class="actions-dialog">
@@ -205,9 +214,17 @@ async function ficheMembre(m) {
   d.addEventListener('close', () => d.remove());
   d.showModal();
 
-  const [abos, passages] = await Promise.all([
+  // Photo d'identification prise à l'accueil (fichier privé : lien signé de courte durée)
+  if (m.photo_le) {
+    sb.storage.from('photos').createSignedUrl(`${m.id}.jpg`, 600).then(({ data: lien }) => {
+      if (lien?.signedUrl) $('#photo', d).innerHTML = `<img src="${e(lien.signedUrl)}" alt="Photo de ${e(m.nom)}" style="width:100%;height:100%;object-fit:cover">`;
+    });
+  }
+
+  const [abos, passages, formules] = await Promise.all([
     sb.from('abonnements').select('debut, fin, montant, moyen_paiement, annule, created_at, formules(nom)').eq('membre_id', m.id).order('created_at', { ascending: false }),
     sb.from('passages').select('created_at, autorise, motif').eq('membre_id', m.id).order('created_at', { ascending: false }).limit(200),
+    sb.from('formules').select('id, nom, prix, duree_jours').eq('actif', true).order('ordre', { ascending: true }),
   ]);
   const p = passages.data || [];
   const il30j = Date.now() - 30 * 864e5;
@@ -217,10 +234,76 @@ async function ficheMembre(m) {
       <div class="tuile"><span class="etiquette">Passages 30 j</span><div class="valeur">${p.filter((x) => x.autorise && new Date(x.created_at) > il30j).length}</div></div>
       <div class="tuile"><span class="etiquette">Dernière visite</span><div class="valeur" style="font-size:18px">${p.find((x) => x.autorise) ? dateCourte(p.find((x) => x.autorise).created_at) : '—'}</div></div>
     </div>
+    ${m.role === 'membre' ? formulaireAbonnement(m, formules.data || []) : ''}
     <h3 style="margin-bottom:8px">Abonnements</h3>
     <table><tbody>${(abos.data || [])
       .map((a) => `<tr style="${a.annule ? 'opacity:.5' : ''}"><td>${e(a.formules?.nom)}</td><td class="num discret">${dateCourte(a.debut)} → ${dateCourte(a.fin)}</td><td>${e(moyens[a.moyen_paiement]?.nom)}</td><td class="droite num">${fcfa(a.montant)}${a.annule ? ' · annulé' : ''}</td></tr>`)
       .join('') || '<tr><td class="vide">Aucun abonnement</td></tr>'}</tbody></table>`;
+  if (m.role === 'membre') brancherAbonnement(d, m, formules.data || [], apres);
+}
+
+// Début du prochain abonnement : lendemain de l'échéance en cours, ou aujourd'hui (même règle que le serveur)
+function debutProchain(fin) {
+  const auj = aujourdhui();
+  if (!fin || fin < auj) return auj;
+  const d = new Date(`${fin}T12:00:00`);
+  d.setDate(d.getDate() + 1);
+  return isoJour(d);
+}
+
+function formulaireAbonnement(m, formules) {
+  const choisie = formules.find((f) => f.id === m.demande?.formule_id) || formules.find((f) => f.nom === m.formule) || formules.find((f) => f.duree_jours === 30) || formules[0];
+  return `<section class="carte" style="margin-bottom:16px;background:var(--sureleve)">
+    <header><div><h3>Attribuer un abonnement</h3><p id="abo-debut"></p></div></header>
+    ${m.demande ? `<p style="margin:0 0 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span class="pastille p-info">Demandé dans l’app : ${e(m.demande.formules?.nom)}</span><small class="discret">le ${dateCourte(m.demande.created_at)}</small><button class="btn petit" id="abo-ecarter" type="button">Écarter la demande</button></p>` : ''}
+    <form class="formulaire" id="abo-form">
+      <div><label class="libelle" for="abo-formule">Formule</label><select class="champ" id="abo-formule">${formules
+        .map((f) => `<option value="${f.id}" ${f.id === choisie?.id ? 'selected' : ''}>${e(f.nom)} · ${fcfa(f.prix)}${f.id === m.demande?.formule_id ? ' (demandée)' : ''}</option>`)
+        .join('')}</select></div>
+      <div><label class="libelle" for="abo-moyen">Moyen de paiement</label><select class="champ" id="abo-moyen">${Object.entries(moyens)
+        .map(([id, x]) => `<option value="${id}">${x.nom}</option>`)
+        .join('')}</select></div>
+      <div class="plein"><button class="btn lime" id="abo-valider">Encaisser</button></div>
+    </form></section>`;
+}
+
+function brancherAbonnement(d, m, formules, apres) {
+  const debut = debutProchain(m.fin);
+  const majTexte = () => {
+    const f = formules.find((x) => x.id === $('#abo-formule', d).value);
+    if (!f) return;
+    const fin = new Date(`${debut}T12:00:00`);
+    fin.setDate(fin.getDate() + f.duree_jours - 1);
+    $('#abo-debut', d).textContent = `Du ${dateCourte(debut)} au ${dateCourte(isoJour(fin))}${debut > aujourdhui() ? ', à la suite de l’abonnement en cours' : ''}`;
+    $('#abo-valider', d).textContent = `Encaisser ${fcfa(f.prix)}`;
+  };
+  $('#abo-formule', d).addEventListener('change', majTexte);
+  majTexte();
+
+  $('#abo-ecarter', d)?.addEventListener('click', async () => {
+    const { error } = await sb.rpc('annuler_demande_formule', { p_membre: m.id });
+    if (error) return toast(messageErreur(error), true);
+    toast('Demande écartée');
+    d.close();
+    apres?.();
+  });
+
+  $('#abo-form', d).addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const f = formules.find((x) => x.id === $('#abo-formule', d).value);
+    const moyen = $('#abo-moyen', d).value;
+    const ok = await demander({
+      titre: 'Confirmer l’encaissement',
+      texte: `${f.nom} pour ${m.nom} : ${fcfa(f.prix)} en ${moyens[moyen].nom}. ${$('#abo-debut', d).textContent}.`,
+      bouton: 'Encaisser',
+    });
+    if (!ok) return;
+    const { error } = await sb.rpc('enregistrer_abonnement', { p_membre: m.id, p_formule: f.id, p_moyen: moyen });
+    if (error) return toast(messageErreur(error), true);
+    toast(`${f.nom} activé pour ${m.nom}`);
+    d.close();
+    apres?.();
+  });
 }
 
 // ---------------------------------------------------------------------
@@ -368,6 +451,8 @@ export async function pageReglages(racine) {
     <div><label class="libelle">Slogan</label><input class="champ" name="slogan" value="${e(s.slogan)}"></div>
     <div><label class="libelle">WhatsApp de l’accueil (+221)</label><input class="champ" name="whatsapp" required inputmode="tel" value="${e(espacerTelephone(chiffresTelephone(s.whatsapp)))}" placeholder="77 820 40 40"></div>
     <div><label class="libelle">Capacité de la salle (personnes)</label><input class="champ" type="number" min="1" name="capacite" value="${s.capacite}"></div>
+    <div><label class="libelle" for="delai">Délai avant une nouvelle entrée (minutes)</label><input class="champ" type="number" min="0" max="1440" step="15" id="delai" name="delai_reentree_min" value="${s.delai_reentree_min ?? 120}"></div>
+    <p class="discret" style="margin:0;font-size:13px;align-self:end">Un membre déjà entré est refusé au scan pendant ce délai : cela empêche de prêter son compte. 0 = désactivé. L’accueil peut toujours le faire entrer en saisissant son numéro.</p>
     <div class="plein"><label class="libelle">Adresse</label><input class="champ" name="adresse" value="${e(s.adresse || '')}"></div>
     <div><label class="libelle">Horaires (une ligne par plage)</label><textarea class="champ" rows="4" name="horaires">${e(s.horaires.join('\n'))}</textarea></div>
     <div><label class="libelle">Coachs affichés tant qu’aucun compte coach n’existe</label><textarea class="champ" rows="4" name="coachs">${e(s.coachs.map((c) => `${c.nom} — ${c.specialite || ''}`).join('\n'))}</textarea></div>
@@ -388,6 +473,7 @@ export async function pageReglages(racine) {
         slogan: v.slogan.trim(),
         whatsapp: `221${chiffresTelephone(v.whatsapp)}`,
         capacite: Number(v.capacite),
+        delai_reentree_min: Number(v.delai_reentree_min),
         adresse: v.adresse.trim() || null,
         horaires: lignes(v.horaires),
         coachs: lignes(v.coachs).map((l) => {

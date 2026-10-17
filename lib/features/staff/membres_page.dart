@@ -12,7 +12,7 @@ import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../../widgets/ui.dart';
 
-enum _Filtre { tous, actifs, expirent, expires }
+enum _Filtre { tous, demandes, actifs, expirent, expires }
 
 class MembresPage extends ConsumerStatefulWidget {
   const MembresPage({super.key});
@@ -29,6 +29,7 @@ class _MembresPageState extends ConsumerState<MembresPage> {
     final j = joursRestants(m.fin);
     return switch (f) {
       _Filtre.tous => true,
+      _Filtre.demandes => m.demande != null,
       _Filtre.actifs => j > 0,
       _Filtre.expirent => j > 0 && j <= 7,
       _Filtre.expires => j == 0,
@@ -121,6 +122,7 @@ class _MembresPageState extends ConsumerState<MembresPage> {
                     children: [
                       for (final (f, label, couleur) in [
                         (_Filtre.tous, 'Tous', TF.lime),
+                        if (compte(_Filtre.demandes) > 0) (_Filtre.demandes, 'Demandes', TF.wave),
                         (_Filtre.actifs, 'Actifs', TF.lime),
                         (_Filtre.expirent, 'Expirent sous 7 j', TF.alerte),
                         (_Filtre.expires, 'Expirés', TF.danger),
@@ -250,7 +252,19 @@ class _CarteMembre extends StatelessWidget {
                     ),
                     Text(telephoneLisible(m.telephone), style: TF.corps(14, couleur: TF.texte2)),
                     const SizedBox(height: 6),
-                    Pastille(texte, couleur: couleur),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        Pastille(texte, couleur: couleur),
+                        if (m.demande != null)
+                          Pastille(
+                            'Demande : ${m.demande!.formule}',
+                            couleur: TF.wave,
+                            icone: Icons.phone_iphone_rounded,
+                          ),
+                      ],
+                    ),
                   ],
                 ),
               ),

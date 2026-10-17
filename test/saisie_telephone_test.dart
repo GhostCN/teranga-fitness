@@ -25,7 +25,10 @@ void main() {
     test('frappe chiffre par chiffre', () {
       var v = TextEditingValue.empty;
       for (final c in '771234567'.split('')) {
-        v = f.formatEditUpdate(v, TextEditingValue(text: v.text + c, selection: TextSelection.collapsed(offset: v.text.length + 1)));
+        v = f.formatEditUpdate(
+          v,
+          TextEditingValue(text: v.text + c, selection: TextSelection.collapsed(offset: v.text.length + 1)),
+        );
       }
       expect(v.text, '77 123 45 67');
       expect(v.selection.end, v.text.length);

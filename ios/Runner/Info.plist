@@ -33,7 +33,7 @@
 		<key>LSRequiresIPhoneOS</key>
 		<true/>
 		<key>NSCameraUsageDescription</key>
-		<string>La caméra sert à scanner les cartes des membres à l’accueil.</string>
+		<string>La caméra sert à scanner les cartes des membres et à prendre leur photo d’identification à l’accueil.</string>
 		<key>UIApplicationSupportsIndirectInputEvents</key>
 		<true/>
 		<key>UILaunchStoryboardName</key>
