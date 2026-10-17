@@ -341,8 +341,7 @@ class _FormulaireCours extends ConsumerStatefulWidget {
 
 class _FormulaireCoursState extends ConsumerState<_FormulaireCours> {
   final _titre = TextEditingController();
-  final _coach = TextEditingController();
-  String? _coachId; // compte coach choisi dans la liste
+  String? _coachId; // compte coach affecté au cours (obligatoire)
   final _salle = TextEditingController();
   String _categorie = 'cardio';
   DateTime _date = DateUtils.dateOnly(DateTime.now().add(const Duration(days: 1)));
@@ -354,7 +353,6 @@ class _FormulaireCoursState extends ConsumerState<_FormulaireCours> {
   @override
   void dispose() {
     _titre.dispose();
-    _coach.dispose();
     _salle.dispose();
     super.dispose();
   }
@@ -362,6 +360,11 @@ class _FormulaireCoursState extends ConsumerState<_FormulaireCours> {
   Future<void> _creer() async {
     if (_titre.text.trim().isEmpty) {
       afficherMessage(context, 'Indiquez le titre du cours', erreur: true);
+      return;
+    }
+    final coach = (ref.read(coachsProvider).value ?? const <Coach>[]).where((c) => c.id == _coachId).firstOrNull;
+    if (coach == null) {
+      afficherMessage(context, 'Choisissez le coach du cours', erreur: true);
       return;
     }
     final debut = DateTime(_date.year, _date.month, _date.day, _heure.hour, _heure.minute);
@@ -373,11 +376,8 @@ class _FormulaireCoursState extends ConsumerState<_FormulaireCours> {
     try {
       await Depot.creerCours(
         titre: _titre.text.trim(),
-        coach:
-            _coachId != null
-                ? (ref.read(coachsProvider).value ?? const <Coach>[]).where((c) => c.id == _coachId).firstOrNull?.nom
-                : (_coach.text.trim().isEmpty ? null : _coach.text.trim()),
-        coachId: _coachId,
+        coach: coach.nom,
+        coachId: coach.id,
         salle: _salle.text.trim().isEmpty ? null : _salle.text.trim(),
         categorie: _categorie,
         debut: debut,
@@ -422,21 +422,31 @@ class _FormulaireCoursState extends ConsumerState<_FormulaireCours> {
     ),
   );
 
-  // Liste des comptes coach ; champ libre s'il n'y en a pas encore
+  // Coach obligatoire : un compte avec le rôle coach (il verra le cours et fera l'appel)
   Widget _choixCoach() {
-    final coachs = ref.watch(coachsProvider).value ?? const <Coach>[];
-    if (coachs.isEmpty) {
-      return TextField(controller: _coach, decoration: const InputDecoration(hintText: 'Coach'));
+    final coachs = ref.watch(coachsProvider);
+    final liste = coachs.value ?? const <Coach>[];
+    if (coachs.hasValue && liste.isEmpty) {
+      return Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(color: TF.alerte.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
+        child: Text(
+          'Aucun coach : un administrateur doit d’abord donner le rôle Coach à un compte (Gestion → Équipe, ou back-office).',
+          style: TF.corps(14, poids: FontWeight.w600, couleur: TF.alerte),
+        ),
+      );
     }
-    return DropdownButtonFormField<String?>(
+    return DropdownButtonFormField<String>(
       value: _coachId,
       isExpanded: true,
       dropdownColor: TF.sureleve,
-      decoration: const InputDecoration(hintText: 'Coach'),
+      decoration: const InputDecoration(hintText: 'Coach du cours *', prefixIcon: Icon(Icons.sports_rounded)),
       items: [
-        const DropdownMenuItem<String?>(value: null, child: Text('Sans coach')),
-        for (final c in coachs)
-          DropdownMenuItem<String?>(value: c.id, child: Text(c.nom, overflow: TextOverflow.ellipsis)),
+        for (final c in liste)
+          DropdownMenuItem<String>(
+            value: c.id,
+            child: Text(c.specialite.isEmpty ? c.nom : '${c.nom} · ${c.specialite}', overflow: TextOverflow.ellipsis),
+          ),
       ],
       onChanged: (v) => setState(() => _coachId = v),
     );

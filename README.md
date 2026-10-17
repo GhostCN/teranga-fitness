@@ -20,7 +20,7 @@ Design : maquettes Stitch « Teranga Fitness Dakar » (fond noir, lime `#C6FF3D`
 - **Accueil** : entrées du jour / capacité (membres uniquement : coachs et équipe entrent librement, hors statistiques), scanner QR (ou saisie du numéro TF-…, enregistrée comme entrée manuelle et non soumise à l'anti-retour), fiche « Accès autorisé / refusé » avec **photo du membre** (prise par l'accueil en touchant l'avatar, sur la fiche de scan ou d'encaissement ; le membre ne peut pas la changer), motif, formule, échéance et fréquentation du mois ; renouvellement direct si refusé.
 - **Membres** : recherche (nom, téléphone, numéro), filtres Demandes / Actifs / Expirent sous 7 j / Expirés, relance WhatsApp pré-remplie, invitation d'un nouvel adhérent.
 - **Encaissement** : formule (celle demandée dans l'app, sinon l'habituelle, est présélectionnée ; une demande peut être écartée) et moyen de paiement (Wave, Orange Money, espèces, carte). Le nouvel abonnement démarre le lendemain de l'échéance en cours.
-- **Cours** : création (catégorie, date, heure, durée, places), taux de remplissage, appel des inscrits (pointage), annulation.
+- **Cours** : création (catégorie, **coach obligatoire**, date, heure, durée, places), taux de remplissage, appel des inscrits (pointage), annulation.
 
 **Espace coach** (rôle `coach`) : sa carte QR d'accès à la salle (accès permanent, sans abonnement), ses cours du jour et des 14 prochains jours, remplissage, liste des inscrits (sans leur téléphone) et appel (pointage). Pas d'accès à l'encaissement, aux chiffres ni à la liste des membres. Sa fiche (spécialité, présentation) apparaît sur la vitrine.
 

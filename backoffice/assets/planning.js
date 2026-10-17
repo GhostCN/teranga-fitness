@@ -107,8 +107,10 @@ function carteSeance(c) {
   </button>`;
 }
 
+// Coach obligatoire : seuls les comptes avec le rôle coach sont proposés
 function optionsCoach(selection) {
-  return `<option value="">Sans coach</option>${coachs.map((c) => `<option value="${c.id}" ${c.id === selection ? 'selected' : ''}>${e(c.nom)}</option>`).join('')}`;
+  const invite = coachs.length ? 'Choisir un coach…' : 'Aucun coach : ajoutez-en dans Équipe';
+  return `<option value="" disabled ${coachs.some((c) => c.id === selection) ? '' : 'selected'}>${invite}</option>${coachs.map((c) => `<option value="${c.id}" ${c.id === selection ? 'selected' : ''}>${e(c.nom)}</option>`).join('')}`;
 }
 const optionsCategorie = (sel) => Object.entries(CATEGORIES).map(([id, nom]) => `<option value="${id}" ${id === sel ? 'selected' : ''}>${nom}</option>`).join('');
 
@@ -121,7 +123,7 @@ async function editerSeance(c, racine) {
     ${c ? `<p class="discret plein" style="margin:-8px 0 0">${nbInscrits} inscrit${nbInscrits > 1 ? 's' : ''}${c.modele_id ? ' · issue d’un cours récurrent (seule cette séance est modifiée)' : ''}</p>` : ''}
     <div class="plein"><label class="libelle">Titre</label><input class="champ" name="titre" required maxlength="80" value="${e(c?.titre || '')}"></div>
     <div><label class="libelle">Catégorie</label><select class="champ" name="categorie">${optionsCategorie(c?.categorie || 'cardio')}</select></div>
-    <div><label class="libelle">Coach</label><select class="champ" name="coach_id">${optionsCoach(c?.coach_id)}</select></div>
+    <div><label class="libelle">Coach *</label><select class="champ" name="coach_id" required>${optionsCoach(c?.coach_id)}</select></div>
     <div><label class="libelle">Date</label><input class="champ" type="date" name="date" required value="${isoJour(debut)}"></div>
     <div><label class="libelle">Heure</label><input class="champ" type="time" name="heure" required value="${c ? hhmm(c.debut) : '18:00'}"></div>
     <div><label class="libelle">Durée (min)</label><input class="champ" type="number" min="10" max="300" name="duree_min" value="${c?.duree_min ?? 60}"></div>
@@ -240,7 +242,7 @@ function editerModele(m, racine) {
     <h2 class="plein">${m ? 'Modifier le cours récurrent' : 'Nouveau cours récurrent'}</h2>
     <div class="plein"><label class="libelle">Titre</label><input class="champ" name="titre" required maxlength="80" value="${e(m?.titre || '')}" placeholder="ex. Zumba"></div>
     <div><label class="libelle">Catégorie</label><select class="champ" name="categorie">${optionsCategorie(m?.categorie || 'cardio')}</select></div>
-    <div><label class="libelle">Coach</label><select class="champ" name="coach_id">${optionsCoach(m?.coach_id)}</select></div>
+    <div><label class="libelle">Coach *</label><select class="champ" name="coach_id" required>${optionsCoach(m?.coach_id)}</select></div>
     <div><label class="libelle">Jour</label><select class="champ" name="jour">${JOURS.map((j, i) => `<option value="${i + 1}" ${m?.jour === i + 1 ? 'selected' : ''}>${j}</option>`).join('')}</select></div>
     <div><label class="libelle">Heure</label><input class="champ" type="time" name="heure" required value="${m?.heure?.slice(0, 5) || '18:00'}"></div>
     <div><label class="libelle">Durée (min)</label><input class="champ" type="number" min="10" max="300" name="duree_min" value="${m?.duree_min ?? 60}"></div>
