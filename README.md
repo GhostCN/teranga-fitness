@@ -44,6 +44,17 @@ Dossier `backoffice/` : pages HTML/JS statiques (sans compilation), réservées 
 
 Mise en ligne : copier `backoffice/assets/config.example.js` en `config1.js` (URL + clé publishable), puis déposer le dossier `backoffice/` sur n'importe quel hébergement statique (Netlify, Vercel, GitHub Pages…).
 
+## Basculer entre la base locale et la base en ligne
+
+```bash
+./lancer.sh app local      # app sur la base locale (données fictives)
+./lancer.sh app prod       # app sur la vraie base (mode release)
+./lancer.sh web local      # app dans Chrome
+./lancer.sh bo prod        # back-office sur http://localhost:8093
+```
+
+Des options Flutter peuvent suivre, par exemple `-d <appareil>` pour choisir le téléphone. En `local`, le script démarre Docker et la base si besoin, et ouvre l'accès à la base pour un Android branché en USB. Un iPhone physique ne peut pas joindre la base locale : utiliser `prod` ou le simulateur.
+
 ## Adresses en ligne
 
 | | Adresse | Dossier à déposer sur Netlify |
