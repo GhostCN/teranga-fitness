@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/config.dart';
+import '../core/notifications.dart';
 import 'models.dart';
 
 // ---------------------------------------------------------------------
@@ -244,6 +245,21 @@ abstract final class Depot {
       );
     }
   }
+
+  /// Déconnexion : ce téléphone ne reçoit plus les notifications du compte
+  static Future<void> seDeconnecter() async {
+    final jeton = jetonNotifications;
+    if (jeton != null) {
+      try {
+        await sb.rpc('retirer_appareil', params: {'p_jeton': jeton});
+      } catch (_) {}
+    }
+    await sb.auth.signOut();
+  }
+
+  /// Préférences : 'notif_abonnement', 'notif_cours' ou 'notif_equipe'
+  static Future<void> majNotification(String id, String colonne, bool actif) =>
+      sb.from('profiles').update({colonne: actif}).eq('id', id);
 
   static Future<void> reserver(String coursId) => sb.rpc('reserver_cours', params: {'p_cours': coursId});
 

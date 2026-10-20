@@ -234,12 +234,14 @@ class _ProfilPageState extends ConsumerState<ProfilPage> {
               ],
             ),
           ),
+          const TitreSection('Notifications', icone: Icons.notifications_outlined),
+          _Notifications(profil: p),
           const SizedBox(height: 20),
           BoutonDanger(
             label: 'Se déconnecter',
             icone: Icons.logout_rounded,
             onPressed: () async {
-              await sb.auth.signOut();
+              await Depot.seDeconnecter();
               if (context.mounted) context.go(Routes.vitrine);
             },
           ),
@@ -257,6 +259,57 @@ class _ProfilPageState extends ConsumerState<ProfilPage> {
               label: Text('Supprimer mon compte', style: TF.corps(13, couleur: TF.texte3)),
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Types de notifications reçues, selon le rôle
+class _Notifications extends ConsumerWidget {
+  const _Notifications({required this.profil});
+  final Profil profil;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = profil;
+    final choix = [
+      if (!p.estCoach && !p.estStaff) ...[
+        (
+          'notif_abonnement',
+          p.notifAbonnement,
+          'Mon abonnement',
+          'Formule activée, échéance dans 3 jours et la veille',
+        ),
+        ('notif_cours', p.notifCours, 'Mes cours', 'Rappel 1 h avant, cours annulé ou déplacé'),
+      ],
+      if (p.estCoach)
+        ('notif_equipe', p.notifEquipe, 'Mes cours de demain', 'Chaque soir : cours et nombre d’inscrits'),
+      if (p.estStaff)
+        ('notif_equipe', p.notifEquipe, 'Demandes de formule', 'Quand un membre choisit une formule dans l’app'),
+    ];
+    return CarteTF(
+      padding: EdgeInsets.zero,
+      child: Column(
+        children: [
+          for (var i = 0; i < choix.length; i++) ...[
+            if (i > 0) const Divider(height: 1),
+            SwitchListTile(
+              value: choix[i].$2,
+              activeColor: TF.surLime,
+              activeTrackColor: TF.lime,
+              title: Text(choix[i].$3, style: TF.corps(15, poids: FontWeight.w600)),
+              subtitle: Text(choix[i].$4, style: TF.corps(13, couleur: TF.texte2)),
+              onChanged: (v) async {
+                try {
+                  await Depot.majNotification(p.id, choix[i].$1, v);
+                  ref.invalidate(profilProvider);
+                } catch (e) {
+                  if (context.mounted) afficherMessage(context, messageErreur(e), erreur: true);
+                }
+              },
+            ),
+          ],
         ],
       ),
     );

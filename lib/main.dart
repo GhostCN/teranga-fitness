@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'app/router.dart';
 import 'app/theme.dart';
 import 'core/config.dart';
+import 'core/notifications.dart';
 import 'data/rafraichissement.dart';
 
 Future<void> main() async {
@@ -28,7 +29,8 @@ class TerangaApp extends ConsumerWidget {
       debugShowCheckedModeBanner: false,
       theme: construireTheme(),
       routerConfig: ref.watch(routerProvider),
-      builder: (context, child) => RafraichissementAuto(child: child ?? const SizedBox.shrink()),
+      builder:
+          (context, child) => NotificationsPush(child: RafraichissementAuto(child: child ?? const SizedBox.shrink())),
       locale: const Locale('fr', 'FR'),
       supportedLocales: const [Locale('fr', 'FR')],
       localizationsDelegates: const [

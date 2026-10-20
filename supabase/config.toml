@@ -425,6 +425,10 @@ verify_jwt = false
 [functions.mot-de-passe-oublie]
 verify_jwt = false
 
+[functions.envoyer-notifications]
+# Appelée par la base (tâche planifiée), protégée par l'en-tête x-cle-notifications
+verify_jwt = false
+
 [functions.supprimer-compte]
 # Jeton vérifié dans la fonction (auth.getUser)
 verify_jwt = false

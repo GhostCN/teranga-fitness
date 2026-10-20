@@ -13,6 +13,9 @@ class Profil {
   final String numero;
   final DateTime creeLe;
   final DateTime? photoLe;
+  final bool notifAbonnement;
+  final bool notifCours;
+  final bool notifEquipe;
 
   const Profil({
     required this.id,
@@ -23,6 +26,9 @@ class Profil {
     required this.numero,
     required this.creeLe,
     this.photoLe,
+    this.notifAbonnement = true,
+    this.notifCours = true,
+    this.notifEquipe = true,
   });
 
   bool get estStaff => role == 'staff' || role == 'admin';
@@ -38,6 +44,9 @@ class Profil {
     numero: (j['numero'] as String?) ?? '',
     creeLe: DateTime.parse(j['created_at'] as String),
     photoLe: _date(j['photo_le']),
+    notifAbonnement: (j['notif_abonnement'] as bool?) ?? true,
+    notifCours: (j['notif_cours'] as bool?) ?? true,
+    notifEquipe: (j['notif_equipe'] as bool?) ?? true,
   );
 }
 

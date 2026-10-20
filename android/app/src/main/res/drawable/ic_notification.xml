@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Petite icône des notifications (Android n'en garde que la silhouette) : l'éclair du logo -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="460"
+    android:viewportHeight="460">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M260,27 L240,190 L383,190 L200,436 L220,272 L76,272 Z" />
+</vector>

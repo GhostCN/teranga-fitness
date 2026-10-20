@@ -47,6 +47,7 @@ app.*.map.json
 # Clés Supabase
 env.json
 env.local.json
+supabase/functions/.env
 node_modules/
 
 # Back-office : configuration locale
@@ -59,3 +60,7 @@ backoffice/assets/config.js
 
 # Clé de signature Android
 android/key.properties
+
+# Firebase (notifications push)
+android/app/google-services.json
+ios/Runner/GoogleService-Info.plist

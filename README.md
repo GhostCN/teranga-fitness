@@ -44,6 +44,40 @@ Dossier `backoffice/` : pages HTML/JS statiques (sans compilation), réservées 
 
 Mise en ligne : copier `backoffice/assets/config.example.js` en `config1.js` (URL + clé publishable), puis déposer le dossier `backoffice/` sur n'importe quel hébergement statique (Netlify, Vercel, GitHub Pages…).
 
+## Notifications push
+
+| Pour | Notification | Quand |
+|---|---|---|
+| Membre | Formule activée | À l'encaissement |
+| Membre | Abonnement qui se termine dans 3 jours / demain | Chaque jour à 9 h |
+| Membre | Rappel de cours | 1 h avant un cours réservé |
+| Membre | Cours annulé ou déplacé | À la modification |
+| Coach | Cours de demain et nombre d'inscrits | Chaque jour à 19 h |
+| Accueil | Nouvelle demande de formule | À la demande |
+
+Chacun peut couper chaque type dans son profil. Fonctionnement : les déclencheurs et tâches planifiées (`pg_cron`) remplissent la table `notifications` ; chaque minute, la base appelle la fonction `envoyer-notifications`, qui envoie via Firebase Cloud Messaging et oublie les téléphones désinstallés.
+
+**Mise en route (une seule fois)**
+
+1. Projet Firebase (console.firebase.google.com), application Android `sn.terangafitness.app` : déposer `google-services.json` dans `android/app/` (hors git).
+2. Paramètres du projet → Comptes de service → « Générer une nouvelle clé privée » (fichier JSON, à garder secret).
+3. Secrets de la fonction et configuration de la base :
+
+```bash
+supabase secrets set NOTIF_CLE=<clé aléatoire> FCM_COMPTE_SERVICE="$(cat compte-service.json)"
+supabase functions deploy envoyer-notifications
+```
+
+```sql
+insert into config_interne values
+  ('url_fonctions', 'https://<ref>.supabase.co/functions/v1'),
+  ('cle_notifications', '<même clé aléatoire>');
+```
+
+iOS : nécessite le compte Apple Developer payant (clé APNs à déposer dans Firebase, `GoogleService-Info.plist`, capacité Push Notifications) ; l'app n'initialise Firebase que sur Android pour l'instant.
+
+En local : `supabase/functions/.env` (NOTIF_CLE) et `config_interne` pointant vers `http://supabase_kong_teranga-fitness:8000/functions/v1`, puis `supabase functions serve --env-file supabase/functions/.env`.
+
 ## Basculer entre la base locale et la base en ligne
 
 ```bash
