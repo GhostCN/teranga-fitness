@@ -1,5 +1,6 @@
 // Back-office : connexion (admins uniquement) et navigation entre les pages
 import { pageEquipe, pageFormules, pageMembres, pagePaiements, pageReglages } from './gestion.js';
+import { pageNotifications } from './notifications.js';
 import { $, $$, e, messageErreur, saisieTelephone, sb, toast } from './outils.js';
 import { pagePlanning } from './planning.js';
 import { pageTableau } from './tableau.js';
@@ -11,6 +12,7 @@ const pages = {
   membres: pageMembres,
   formules: pageFormules,
   equipe: pageEquipe,
+  notifications: pageNotifications,
   reglages: pageReglages,
 };
 

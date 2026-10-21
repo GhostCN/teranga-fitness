@@ -66,6 +66,13 @@ class GestionPage extends ConsumerWidget {
                   ),
                   const Divider(height: 1),
                   _Entree(
+                    icone: Icons.notifications_active_outlined,
+                    titre: 'Notifications',
+                    sousTitre: 'Rappels, échéances, heures d’envoi',
+                    onTap: () => ouvrir(const _NotificationsPage()),
+                  ),
+                  const Divider(height: 1),
+                  _Entree(
                     icone: Icons.tune_rounded,
                     titre: 'Réglages de la salle',
                     sousTitre: 'Nom, horaires, coachs, liens de paiement',
@@ -786,6 +793,210 @@ class _ReglagesPageState extends ConsumerState<_ReglagesPage> {
                   _champ('code_om', 'Code marchand Orange Money (optionnel)'),
                   Text(
                     'Les boutons Wave et Orange Money n’apparaissent sur la carte des membres que si ces champs sont remplis.',
+                    style: TF.corps(12, couleur: TF.texte3),
+                  ),
+                  const SizedBox(height: 16),
+                  BoutonLime(
+                    label: 'Enregistrer',
+                    icone: Icons.check_rounded,
+                    chargement: _chargement,
+                    onPressed: _enregistrer,
+                  ),
+                ],
+              ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------
+// Notifications (réglages de la salle, mêmes que le back-office)
+// ---------------------------------------------------------------------
+
+class _NotificationsPage extends ConsumerStatefulWidget {
+  const _NotificationsPage();
+
+  @override
+  ConsumerState<_NotificationsPage> createState() => _NotificationsPageState();
+}
+
+class _NotificationsPageState extends ConsumerState<_NotificationsPage> {
+  Map<String, dynamic>? _r;
+  Map<String, dynamic>? _stats;
+  bool _chargement = false;
+
+  static const _delais = {
+    15: '15 min',
+    30: '30 min',
+    60: '1 h',
+    90: '1 h 30',
+    120: '2 h',
+    180: '3 h',
+    1440: 'la veille',
+  };
+  static const _jours = {7: 'J-7', 5: 'J-5', 3: 'J-3', 2: 'J-2', 1: 'J-1', 0: 'Jour J'};
+
+  @override
+  void initState() {
+    super.initState();
+    _charger();
+  }
+
+  Future<void> _charger() async {
+    try {
+      final r = await sb.from('reglages_notifications').select().eq('id', 1).single();
+      final s = await sb.rpc('statistiques_notifications');
+      if (mounted) setState(() => (_r = r, _stats = Map<String, dynamic>.from(s as Map)));
+    } catch (e) {
+      if (mounted) afficherMessage(context, messageErreur(e), erreur: true);
+    }
+  }
+
+  Future<void> _enregistrer() async {
+    final r = _r!;
+    if (r['echeance_active'] == true && (r['echeance_jours'] as List).isEmpty) {
+      afficherMessage(context, 'Choisissez au moins un jour pour la fin d’abonnement', erreur: true);
+      return;
+    }
+    setState(() => _chargement = true);
+    try {
+      await sb
+          .from('reglages_notifications')
+          .update({...r..remove('id'), 'updated_at': DateTime.now().toUtc().toIso8601String()})
+          .eq('id', 1);
+      if (mounted) afficherMessage(context, 'Réglages des notifications enregistrés');
+    } catch (e) {
+      if (mounted) afficherMessage(context, messageErreur(e), erreur: true);
+    } finally {
+      if (mounted) setState(() => _chargement = false);
+    }
+  }
+
+  Widget _interrupteur(String cle, String titre, String detail, [Widget? reglage]) {
+    final actif = _r![cle] == true;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          value: actif,
+          activeColor: TF.surLime,
+          activeTrackColor: TF.lime,
+          title: Text(titre, style: TF.corps(15, poids: FontWeight.w600)),
+          subtitle: Text(detail, style: TF.corps(13, couleur: TF.texte2)),
+          onChanged: (v) => setState(() => _r![cle] = v),
+        ),
+        if (reglage != null)
+          Opacity(
+            opacity: actif ? 1 : 0.4,
+            child: IgnorePointer(
+              ignoring: !actif,
+              child: Padding(padding: const EdgeInsets.only(bottom: 12), child: reglage),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _menu(String cle, Map<int, String> choix, String Function(String) libelle) => DropdownButtonFormField<int>(
+    value: _r![cle] as int,
+    dropdownColor: TF.sureleve,
+    isExpanded: true,
+    items: [for (final e in choix.entries) DropdownMenuItem(value: e.key, child: Text(libelle(e.value)))],
+    onChanged: (v) => setState(() => _r![cle] = v),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final r = _r;
+    final heures = {for (var h = 0; h < 24; h++) h: '${h.toString().padLeft(2, '0')} h 00'};
+    return Scaffold(
+      appBar: _barre('Notifications'),
+      body:
+          r == null
+              ? const Center(child: CircularProgressIndicator(color: TF.lime))
+              : ListView(
+                padding: const EdgeInsets.fromLTRB(TF.marge, 8, TF.marge, 32),
+                children: [
+                  if (_stats != null)
+                    CarteTF(
+                      child: Row(
+                        children: [
+                          for (final (valeur, label) in [
+                            (_stats!['utilisateurs'], 'utilisateurs\ninscrits'),
+                            (_stats!['envoyees_7j'], 'envoyées\n(7 jours)'),
+                            (_stats!['echecs_7j'], 'échecs\n(7 jours)'),
+                          ])
+                            Expanded(
+                              child: Column(
+                                children: [
+                                  Text('$valeur', style: TF.titre(24, couleur: TF.lime)),
+                                  Text(label, style: TF.corps(12, couleur: TF.texte2), textAlign: TextAlign.center),
+                                ],
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  const TitreSection('Membres'),
+                  _interrupteur('abonnement_active', 'Formule activée', 'Dès qu’un abonnement est encaissé'),
+                  _interrupteur(
+                    'echeance_active',
+                    'Fin d’abonnement proche',
+                    'Rappel pour renouveler',
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            for (final j in _jours.entries)
+                              FilterChip(
+                                label: Text(j.value),
+                                selected: (r['echeance_jours'] as List).contains(j.key),
+                                selectedColor: TF.limeContainer,
+                                checkmarkColor: TF.lime,
+                                labelStyle: TF.corps(
+                                  13,
+                                  poids: FontWeight.w700,
+                                  couleur: (r['echeance_jours'] as List).contains(j.key) ? TF.lime : TF.texte,
+                                ),
+                                onSelected:
+                                    (oui) => setState(() {
+                                      final l = List<int>.from(r['echeance_jours'] as List);
+                                      oui ? l.add(j.key) : l.remove(j.key);
+                                      r['echeance_jours'] = l..sort((a, b) => b - a);
+                                    }),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        _menu('echeance_heure', heures, (h) => 'Envoi à $h'),
+                      ],
+                    ),
+                  ),
+                  _interrupteur(
+                    'rappel_cours_active',
+                    'Rappel avant un cours réservé',
+                    'Pour limiter les absences',
+                    _menu('rappel_cours_minutes', _delais, (d) => 'Envoyé $d avant'),
+                  ),
+                  _interrupteur('cours_modifie_active', 'Cours annulé ou déplacé', 'Prévient chaque inscrit'),
+                  const TitreSection('Équipe'),
+                  _interrupteur(
+                    'coach_resume_active',
+                    'Coachs : cours du lendemain',
+                    'Liste des cours et nombre d’inscrits',
+                    _menu('coach_resume_heure', heures, (h) => 'Envoi à $h'),
+                  ),
+                  _interrupteur(
+                    'demande_formule_active',
+                    'Accueil : demandes de formule',
+                    'Quand un membre choisit une formule dans l’app',
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Ces réglages valent pour toute la salle. Chacun peut en plus couper un type de notification dans son profil.',
                     style: TF.corps(12, couleur: TF.texte3),
                   ),
                   const SizedBox(height: 16),
