@@ -476,7 +476,7 @@ class ResumeMois {
 }
 
 // ---------------------------------------------------------------------
-// Coach IA (programme d'entraînement généré par Claude)
+// Coach IA (programme d'entraînement généré par l'IA : Gemini ou Claude)
 // ---------------------------------------------------------------------
 
 int _entier(Object? v, [int defaut = 0]) => v is num ? v.toInt() : defaut;

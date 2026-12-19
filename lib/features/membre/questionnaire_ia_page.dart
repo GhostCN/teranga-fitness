@@ -203,7 +203,7 @@ class _QuestionnaireIaPageState extends ConsumerState<QuestionnaireIaPage> {
   Widget _choix(List<Widget> puces) => Wrap(spacing: 8, runSpacing: 8, children: puces);
 }
 
-/// Écran d'attente pendant que Claude prépare le programme
+/// Écran d'attente pendant que l'IA prépare le programme
 class _Generation extends StatelessWidget {
   const _Generation();
 
