@@ -9,8 +9,11 @@ import '../features/auth/connexion_page.dart';
 import '../features/auth/mot_de_passe_page.dart';
 import '../features/coach/mes_cours_page.dart';
 import '../features/membre/carte_page.dart';
+import '../features/membre/chat_coach_ia_page.dart';
+import '../features/membre/coach_ia_page.dart';
 import '../features/membre/planning_page.dart';
 import '../features/membre/profil_page.dart';
+import '../features/membre/questionnaire_ia_page.dart';
 import '../features/staff/cours_page.dart';
 import '../features/staff/encaissement_page.dart';
 import '../features/staff/gestion_page.dart';
@@ -26,6 +29,9 @@ abstract final class Routes {
   static const motDePasse = '/mot-de-passe';
   static const carte = '/membre/carte';
   static const planning = '/membre/planning';
+  static const coachIa = '/membre/coach-ia';
+  static const questionnaireIa = '/membre/coach-ia/questionnaire';
+  static const chatIa = '/membre/coach-ia/chat';
   static const profil = '/membre/profil';
   static const accueilStaff = '/staff/accueil';
   static const membres = '/staff/membres';
@@ -82,6 +88,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         branches: [
           StatefulShellBranch(routes: [GoRoute(path: Routes.carte, builder: (_, __) => const CartePage())]),
           StatefulShellBranch(routes: [GoRoute(path: Routes.planning, builder: (_, __) => const PlanningPage())]),
+          StatefulShellBranch(routes: [GoRoute(path: Routes.coachIa, builder: (_, __) => const CoachIaPage())]),
           StatefulShellBranch(routes: [GoRoute(path: Routes.profil, builder: (_, __) => const ProfilPage())]),
         ],
       ),
@@ -103,6 +110,13 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(routes: [GoRoute(path: Routes.gestion, builder: (_, __) => const GestionPage())]),
         ],
       ),
+      // Coach IA : questionnaire et conversation en plein écran (sans les onglets)
+      GoRoute(
+        parentNavigatorKey: _racine,
+        path: Routes.questionnaireIa,
+        builder: (_, __) => const QuestionnaireIaPage(),
+      ),
+      GoRoute(parentNavigatorKey: _racine, path: Routes.chatIa, builder: (_, __) => const ChatCoachIaPage()),
       GoRoute(
         parentNavigatorKey: _racine,
         path: Routes.resultatScan,
@@ -122,6 +136,7 @@ typedef _Onglet = ({IconData icone, IconData iconeActive, String label});
 const _ongletsMembre = <_Onglet>[
   (icone: Icons.qr_code_2_rounded, iconeActive: Icons.qr_code_2_rounded, label: 'Ma carte'),
   (icone: Icons.calendar_month_outlined, iconeActive: Icons.calendar_month_rounded, label: 'Planning'),
+  (icone: Icons.auto_awesome_outlined, iconeActive: Icons.auto_awesome_rounded, label: 'Coach IA'),
   (icone: Icons.person_outline_rounded, iconeActive: Icons.person_rounded, label: 'Profil'),
 ];
 

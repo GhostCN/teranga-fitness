@@ -432,3 +432,7 @@ verify_jwt = false
 [functions.supprimer-compte]
 # Jeton vérifié dans la fonction (auth.getUser)
 verify_jwt = false
+
+[functions.coach-ia]
+# Jeton vérifié dans la fonction (auth.getUser) ; secret ANTHROPIC_API_KEY requis
+verify_jwt = false

@@ -125,6 +125,39 @@ final mesReservationsProvider = FutureProvider<Set<String>>((ref) async {
   return {for (final r in data) r['cours_id'] as String};
 });
 
+// Coach IA : accès et quotas, programme actif, conversation
+final etatCoachIaProvider = FutureProvider<EtatCoachIa>((ref) async {
+  final profil = await ref.watch(profilProvider.future);
+  if (profil == null) return const EtatCoachIa(autorise: false, motif: 'Connexion requise');
+  final r = await sb.rpc('mon_coach_ia');
+  return EtatCoachIa.fromJson(Map<String, dynamic>.from(r as Map));
+});
+
+final monProgrammeIaProvider = FutureProvider<ProgrammeIa?>((ref) async {
+  final profil = await ref.watch(profilProvider.future);
+  if (profil == null) return null;
+  final data =
+      await sb
+          .from('programmes_ia')
+          .select('id, questionnaire, programme, created_at, updated_at')
+          .eq('membre_id', profil.id)
+          .eq('actif', true)
+          .maybeSingle();
+  return data == null ? null : ProgrammeIa.fromJson(data);
+});
+
+final messagesCoachIaProvider = FutureProvider<List<MessageCoachIa>>((ref) async {
+  final programme = await ref.watch(monProgrammeIaProvider.future);
+  if (programme == null) return const [];
+  final data = await sb
+      .from('messages_coach_ia')
+      .select('role, contenu, created_at')
+      .eq('programme_id', programme.id)
+      .order('created_at', ascending: true)
+      .limit(200);
+  return data.map(MessageCoachIa.fromJson).toList();
+});
+
 // ---------------------------------------------------------------------
 // Espace équipe
 // ---------------------------------------------------------------------
@@ -231,6 +264,16 @@ abstract final class Depot {
   static Future<void> supprimerMonCompte() async {
     await _fonction('supprimer-compte', const {});
     await sb.auth.signOut(scope: SignOutScope.local);
+  }
+
+  /// Coach IA : génère un nouveau programme à partir du questionnaire
+  static Future<void> genererProgrammeIa(Map<String, dynamic> questionnaire) =>
+      _fonction('coach-ia', {'action': 'generer', 'questionnaire': questionnaire});
+
+  /// Coach IA : envoie un message ; renvoie la réponse et si le programme a changé
+  static Future<({String reponse, bool programmeModifie})> discuterCoachIa(String message) async {
+    final r = await _fonction('coach-ia', {'action': 'discuter', 'message': message});
+    return (reponse: r['reponse'] as String, programmeModifie: (r['programme_modifie'] as bool?) ?? false);
   }
 
   // Appelle une fonction serveur et renvoie son message d'erreur en français

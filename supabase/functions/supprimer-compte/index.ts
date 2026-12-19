@@ -16,6 +16,10 @@ Deno.serve(async (req) => {
   const { error: errAnonyme } = await admin.rpc("anonymiser_profil", { p_id: user.id });
   if (errAnonyme) return json({ error: errAnonyme.message }, 400);
 
+  // Coach IA : questionnaire (blessures, âge…), programmes et conversations effacés
+  await admin.from("programmes_ia").delete().eq("membre_id", user.id);
+  await admin.from("messages_coach_ia").delete().eq("membre_id", user.id);
+
   // Photo d'identification effacée (absente : rien à faire)
   await admin.storage.from("photos").remove([`${user.id}.jpg`]);
 

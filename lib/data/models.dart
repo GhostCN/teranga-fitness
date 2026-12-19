@@ -474,3 +474,152 @@ class ResumeMois {
     );
   }
 }
+
+// ---------------------------------------------------------------------
+// Coach IA (programme d'entraînement généré par Claude)
+// ---------------------------------------------------------------------
+
+int _entier(Object? v, [int defaut = 0]) => v is num ? v.toInt() : defaut;
+
+/// Accès au coach IA et quotas restants (fonction SQL mon_coach_ia)
+class EtatCoachIa {
+  final bool autorise;
+  final String? motif;
+  final int programmesRestants;
+  final DateTime? prochainProgramme;
+  final int messagesRestants;
+  final int limiteProgrammes;
+  final int limiteMessages;
+
+  const EtatCoachIa({
+    required this.autorise,
+    this.motif,
+    this.programmesRestants = 0,
+    this.prochainProgramme,
+    this.messagesRestants = 0,
+    this.limiteProgrammes = 0,
+    this.limiteMessages = 0,
+  });
+
+  factory EtatCoachIa.fromJson(Json j) => EtatCoachIa(
+    autorise: (j['autorise'] as bool?) ?? false,
+    motif: j['motif'] as String?,
+    programmesRestants: _entier(j['programmes_restants']),
+    prochainProgramme: _date(j['prochain_programme']),
+    messagesRestants: _entier(j['messages_restants']),
+    limiteProgrammes: _entier(j['limite_programmes']),
+    limiteMessages: _entier(j['limite_messages']),
+  );
+}
+
+class ExerciceIa {
+  final String nom;
+  final int series;
+  final String repetitions;
+  final int reposSec;
+  final String? conseil;
+
+  const ExerciceIa({
+    required this.nom,
+    required this.series,
+    required this.repetitions,
+    required this.reposSec,
+    this.conseil,
+  });
+
+  factory ExerciceIa.fromJson(Json j) => ExerciceIa(
+    nom: (j['nom'] as String?) ?? 'Exercice',
+    series: _entier(j['series'], 1),
+    repetitions: '${j['repetitions'] ?? ''}',
+    reposSec: _entier(j['repos_sec']),
+    conseil: (j['conseil'] as String?)?.trim().isEmpty ?? true ? null : j['conseil'] as String,
+  );
+
+  /// « 4 × 10-12 · repos 90 s »
+  String get dosage => '$series × $repetitions${reposSec > 0 ? ' · repos $reposSec s' : ''}';
+}
+
+class SeanceIa {
+  final String jour;
+  final String titre;
+  final int dureeMin;
+  final String echauffement;
+  final List<ExerciceIa> exercices;
+  final String retourAuCalme;
+
+  const SeanceIa({
+    required this.jour,
+    required this.titre,
+    required this.dureeMin,
+    required this.echauffement,
+    required this.exercices,
+    required this.retourAuCalme,
+  });
+
+  factory SeanceIa.fromJson(Json j) => SeanceIa(
+    jour: (j['jour'] as String?) ?? '',
+    titre: (j['titre'] as String?) ?? 'Séance',
+    dureeMin: _entier(j['duree_min']),
+    echauffement: (j['echauffement'] as String?) ?? '',
+    exercices: [
+      for (final e in (j['exercices'] as List?) ?? const []) ExerciceIa.fromJson(Map<String, dynamic>.from(e as Map)),
+    ],
+    retourAuCalme: (j['retour_au_calme'] as String?) ?? '',
+  );
+}
+
+class ProgrammeIa {
+  final String id;
+  final String titre;
+  final String resume;
+  final int dureeSemaines;
+  final List<SeanceIa> seances;
+  final String progression;
+  final List<String> conseils;
+  final Json questionnaire;
+  final DateTime creeLe;
+  final DateTime majLe;
+
+  const ProgrammeIa({
+    required this.id,
+    required this.titre,
+    required this.resume,
+    required this.dureeSemaines,
+    required this.seances,
+    required this.progression,
+    required this.conseils,
+    required this.questionnaire,
+    required this.creeLe,
+    required this.majLe,
+  });
+
+  factory ProgrammeIa.fromJson(Json j) {
+    final p = Map<String, dynamic>.from(j['programme'] as Map);
+    return ProgrammeIa(
+      id: j['id'] as String,
+      titre: (p['titre'] as String?) ?? 'Mon programme',
+      resume: (p['resume'] as String?) ?? '',
+      dureeSemaines: _entier(p['duree_semaines'], 4),
+      seances: [for (final s in (p['seances'] as List?) ?? const []) SeanceIa.fromJson(Map<String, dynamic>.from(s as Map))],
+      progression: (p['progression'] as String?) ?? '',
+      conseils: [for (final c in (p['conseils'] as List?) ?? const []) '$c'],
+      questionnaire: Map<String, dynamic>.from((j['questionnaire'] as Map?) ?? const {}),
+      creeLe: DateTime.parse(j['created_at'] as String),
+      majLe: DateTime.parse((j['updated_at'] ?? j['created_at']) as String),
+    );
+  }
+}
+
+class MessageCoachIa {
+  final bool duMembre;
+  final String contenu;
+  final DateTime date;
+
+  const MessageCoachIa({required this.duMembre, required this.contenu, required this.date});
+
+  factory MessageCoachIa.fromJson(Json j) => MessageCoachIa(
+    duMembre: j['role'] == 'user',
+    contenu: j['contenu'] as String,
+    date: DateTime.parse(j['created_at'] as String),
+  );
+}
