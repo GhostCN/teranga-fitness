@@ -1,10 +1,10 @@
--- Coach IA : programme d'entraînement personnalisé généré par Claude (Anthropic)
+-- Coach IA : programme d'entraînement personnalisé généré par l'IA (Gemini ou Claude)
 --
 --   programmes_ia      : questionnaire du membre et programme généré (un seul actif par membre)
 --   messages_coach_ia  : conversation avec le coach IA, rattachée au programme actif
 --
 -- Toutes les écritures passent par la fonction serveur « coach-ia » (clé de service) :
--- elle vérifie l'abonnement, applique les limites et appelle l'API Anthropic.
+-- elle vérifie l'abonnement, applique les limites et appelle l'IA.
 -- Le membre ne fait que lire ses propres lignes.
 --
 -- Accès : membres dont l'abonnement est en cours (et admins, pour tester).

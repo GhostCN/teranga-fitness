@@ -11,7 +11,7 @@ Design : maquettes Stitch « Teranga Fitness Dakar » (fond noir, lime `#C6FF3D`
 - **Ma carte** : QR code d'accès, numéro d'adhérent (TF-1001…), jours restants, alerte d'échéance, renouvellement via WhatsApp (et liens Wave / Orange Money si renseignés), historique des règlements. **QR dynamique** : le code change toutes les 30 s (HMAC-SHA256 du secret du membre, calculé dans le téléphone, fonctionne hors connexion, horloge recalée sur le serveur), n'est accepté qu'une fois et seulement pendant ±30 s : une capture d'écran partagée ne sert à rien. Anti-retour : un membre déjà entré est refusé au scan pendant `delai_reentree_min` (120 min par défaut, réglable dans le back-office).
 - **Choix de formule** : le membre choisit une formule (durée, contenu, prix, prix par jour) ; la demande apparaît à l'accueil et dans le back-office, et disparaît dès l'encaissement. Sans formule active (nouveau membre ou abonnement expiré), la carte affiche d'abord les formules et replie le QR (toujours utile à l'accueil pour retrouver le membre).
 - **Planning** : 7 jours, filtres Cardio / Musculation / Combat / Mobilité, réservation et annulation. Le serveur refuse si le cours est complet, commencé, ou si l'abonnement ne couvre pas la date ; un verrou empêche deux membres de prendre la dernière place.
-- **Coach IA** (onglet dédié) : le membre remplit un questionnaire (objectif, niveau, séances par semaine, durée, jours souhaités, âge, blessures, préférences) et reçoit un programme d'entraînement généré par Claude (Anthropic) : séances détaillées (échauffement, exercices avec séries, répétitions et repos, retour au calme), progression et conseils. Il peut ensuite discuter avec le coach IA, qui connaît son programme et peut le modifier à sa demande. Réservé aux membres dont l'abonnement est en cours ; limites réglables : 1 nouveau programme par 7 jours et 20 messages par jour par défaut.
+- **Coach IA** (onglet dédié) : le membre remplit un questionnaire (objectif, niveau, séances par semaine, durée, jours souhaités, âge, blessures, préférences) et reçoit un programme d'entraînement généré par l'IA (Gemini ou Claude, au choix) : séances détaillées (échauffement, exercices avec séries, répétitions et repos, retour au calme), progression et conseils. Il peut ensuite discuter avec le coach IA, qui connaît son programme et peut le modifier à sa demande. Réservé aux membres dont l'abonnement est en cours ; limites réglables : 1 nouveau programme par 7 jours et 20 messages par jour par défaut.
 - **Profil** : nom, téléphone, aide WhatsApp, déconnexion.
 - **Connexion** par e-mail ou par numéro de téléphone (un numéro = un seul compte).
 - **Mot de passe oublié** : code à 6 chiffres envoyé par e-mail (demande par e-mail ou par numéro), nouveau mot de passe saisi dans l'application.
@@ -79,23 +79,37 @@ iOS : nécessite le compte Apple Developer payant (clé APNs à déposer dans Fi
 
 En local : `supabase/functions/.env` (NOTIF_CLE) et `config_interne` pointant vers `http://supabase_kong_teranga-fitness:8000/functions/v1`, puis `supabase functions serve --env-file supabase/functions/.env`.
 
-## Coach IA (Claude)
+## Coach IA (Gemini ou Claude)
 
-Fonction serveur `coach-ia` (`supabase/functions/coach-ia`) : vérifie l'abonnement et les quotas (fonction SQL `etat_coach_ia`), appelle l'API Anthropic avec une sortie structurée imposée (outil `enregistrer_programme`), enregistre le programme dans `programmes_ia` et la conversation dans `messages_coach_ia`. Le membre ne peut que lire ses propres lignes ; la clé API ne quitte jamais le serveur. Les données du coach IA sont effacées à la suppression du compte.
+Fonction serveur `coach-ia` (`supabase/functions/coach-ia`) : vérifie l'abonnement et les quotas (fonction SQL `etat_coach_ia`), appelle l'IA avec une sortie structurée imposée (outil `enregistrer_programme`), enregistre le programme dans `programmes_ia` et la conversation dans `messages_coach_ia`. Le membre ne peut que lire ses propres lignes ; la clé API ne quitte jamais le serveur. Les données du coach IA sont effacées à la suppression du compte.
+
+Deux fournisseurs au choix, sans changement dans l'application :
+
+| | Gemini (Google) | Claude (Anthropic) |
+|---|---|---|
+| Coût | offre gratuite (quotas limités, partagés par tous les membres) | payant à l'usage |
+| Clé | aistudio.google.com → « Get API key » | console.anthropic.com |
+| Données | offre gratuite : Google peut utiliser les échanges pour améliorer ses produits (questionnaire : âge, blessures) | non utilisées pour l'entraînement |
 
 **Mise en route (une seule fois)**
 
-1. Créer une clé API sur console.anthropic.com (et définir un plafond de dépenses mensuel).
-2. Secrets et déploiement :
-
 ```bash
 supabase db push   # migration 20261219000017_coach_ia.sql
-supabase secrets set ANTHROPIC_API_KEY=sk-ant-...
-# facultatif, modèle utilisé (par défaut claude-sonnet-5-5)
-supabase secrets set ANTHROPIC_MODEL=claude-sonnet-5-5
+
+# Gemini (gratuit)
+supabase secrets set IA_FOURNISSEUR=gemini GEMINI_API_KEY=...
+# facultatif : modèle (par défaut gemini-3.8-flash), quotas visibles sur aistudio.google.com/rate-limit
+supabase secrets set GEMINI_MODEL=gemini-3.8-flash
+
+# ou Claude
+supabase secrets set IA_FOURNISSEUR=claude ANTHROPIC_API_KEY=sk-ant-...
+supabase secrets set ANTHROPIC_MODEL=claude-sonnet-5-5   # facultatif
+
 supabase functions deploy coach-ia
 supabase functions deploy supprimer-compte
 ```
+
+Changer de fournisseur : modifier `IA_FOURNISSEUR` (et la clé correspondante), sans redéployer l'application.
 
 **Limites** (table `settings`) :
 
@@ -103,7 +117,7 @@ supabase functions deploy supprimer-compte
 update settings set ia_programmes_semaine = 1, ia_messages_jour = 20 where id = 1;
 ```
 
-En local : ajouter `ANTHROPIC_API_KEY` dans `supabase/functions/.env`.
+En local : mettre les mêmes variables dans `supabase/functions/.env`.
 
 ## Basculer entre la base locale et la base en ligne
 

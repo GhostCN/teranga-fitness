@@ -1,5 +1,5 @@
 // Questionnaire du coach IA : objectif, niveau, disponibilités, contraintes.
-// À l'envoi, la fonction serveur « coach-ia » génère le programme avec Claude (20 à 60 s).
+// À l'envoi, la fonction serveur « coach-ia » génère le programme avec l'IA (20 à 60 s).
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

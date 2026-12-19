@@ -434,5 +434,5 @@ verify_jwt = false
 verify_jwt = false
 
 [functions.coach-ia]
-# Jeton vérifié dans la fonction (auth.getUser) ; secret ANTHROPIC_API_KEY requis
+# Jeton vérifié dans la fonction (auth.getUser) ; secrets IA_FOURNISSEUR + GEMINI_API_KEY ou ANTHROPIC_API_KEY
 verify_jwt = false

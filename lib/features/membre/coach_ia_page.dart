@@ -1,4 +1,4 @@
-// Coach IA : programme d'entraînement personnalisé (généré par Claude), séances détaillées,
+// Coach IA : programme d'entraînement personnalisé (généré par l'IA), séances détaillées,
 // accès au questionnaire et à la conversation avec le coach IA
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

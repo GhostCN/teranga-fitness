@@ -1,6 +1,6 @@
 // POST /functions/v1/coach-ia  (membre connecté : en-tête Authorization)
 //
-// Coach IA : génère un programme d'entraînement personnalisé avec Claude (Anthropic),
+// Coach IA : génère un programme d'entraînement personnalisé avec une IA (Gemini ou Claude),
 // puis répond aux questions du membre et ajuste le programme dans une conversation.
 //
 //   { "action": "generer", "questionnaire": { objectif, niveau, jours_par_semaine, ... } }
@@ -9,12 +9,20 @@
 //       → { "reponse": "...", "programme_modifie": true|false }
 //
 // Accès : abonnement en cours (fonction SQL etat_coach_ia), limites réglables dans settings.
-// Secrets : ANTHROPIC_API_KEY (obligatoire), ANTHROPIC_MODEL (facultatif).
+// Secrets :
+//   IA_FOURNISSEUR  « gemini » ou « claude » (par défaut : gemini si GEMINI_API_KEY est défini)
+//   GEMINI_API_KEY, GEMINI_MODEL (facultatif)        → Google Gemini (offre gratuite possible)
+//   ANTHROPIC_API_KEY, ANTHROPIC_MODEL (facultatif)  → Claude (Anthropic)
 import { admin, corsHeaders, json } from "../_shared/compte.ts";
 
-const CLE_API = Deno.env.get("ANTHROPIC_API_KEY");
-const MODELE = Deno.env.get("ANTHROPIC_MODEL") ?? "claude-sonnet-5-5";
-const HISTORIQUE_MAX = 20; // messages renvoyés à Claude pour garder le contexte
+const CLE_GEMINI = Deno.env.get("GEMINI_API_KEY");
+const CLE_CLAUDE = Deno.env.get("ANTHROPIC_API_KEY");
+const FOURNISSEUR = (Deno.env.get("IA_FOURNISSEUR") ?? (CLE_GEMINI ? "gemini" : "claude")).toLowerCase();
+const MODELE = FOURNISSEUR === "gemini"
+  ? Deno.env.get("GEMINI_MODEL") ?? "gemini-3.8-flash"
+  : Deno.env.get("ANTHROPIC_MODEL") ?? "claude-sonnet-5-5";
+const CONFIGURE = FOURNISSEUR === "gemini" ? !!CLE_GEMINI : FOURNISSEUR === "claude" && !!CLE_CLAUDE;
+const HISTORIQUE_MAX = 20; // messages renvoyés à l'IA pour garder le contexte
 
 // ---------------------------------------------------------------------
 // Questionnaire : valeurs acceptées
@@ -188,43 +196,97 @@ Règles :
 }
 
 // ---------------------------------------------------------------------
-// Appel à l'API Anthropic
+// Appel à l'IA (Gemini ou Claude), même interface pour les deux
 // ---------------------------------------------------------------------
 
-type Bloc = { type: "text"; text: string } | { type: "tool_use"; name: string; input: Record<string, unknown> };
-
-async function appelerClaude(corps: Record<string, unknown>): Promise<Bloc[]> {
-  let r: Response;
-  try {
-    r = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers: {
-        "x-api-key": CLE_API!,
-        "anthropic-version": "2023-06-01",
-        "content-type": "application/json",
-      },
-      body: JSON.stringify({ model: MODELE, ...corps }),
-      signal: AbortSignal.timeout(120_000),
-    });
-  } catch (_) {
-    throw new ErreurCoach("Le coach IA met trop de temps à répondre, réessayez dans un instant", 504);
-  }
-  if (!r.ok) {
-    console.error("Anthropic", r.status, await r.text().catch(() => ""));
-    if (r.status === 429 || r.status === 529) {
-      throw new ErreurCoach("Le coach IA est très sollicité, réessayez dans un instant", 503);
-    }
-    throw new ErreurCoach("Le coach IA est indisponible pour le moment", 502);
-  }
-  const data = await r.json();
-  return data.content as Bloc[];
-}
+type Outil = { name: string; description: string; input_schema: Record<string, unknown> };
+type Message = { role: "user" | "assistant"; content: string };
+type Demande = { system: string; messages: Message[]; outil: Outil; forcer: boolean };
+/** Texte de la réponse, et programme si l'IA a utilisé l'outil */
+type Reponse = { texte: string; programme: Record<string, unknown> | undefined };
 
 class ErreurCoach extends Error {
   constructor(message: string, public status = 400) {
     super(message);
   }
 }
+
+async function requete(url: string, headers: Record<string, string>, corps: unknown): Promise<Response> {
+  let r: Response;
+  try {
+    r = await fetch(url, {
+      method: "POST",
+      headers: { "content-type": "application/json", ...headers },
+      body: JSON.stringify(corps),
+      signal: AbortSignal.timeout(120_000),
+    });
+  } catch (_) {
+    throw new ErreurCoach("Le coach IA met trop de temps à répondre, réessayez dans un instant", 504);
+  }
+  if (!r.ok) {
+    console.error(FOURNISSEUR, r.status, await r.text().catch(() => ""));
+    if (r.status === 429 || r.status === 529 || r.status === 503) {
+      throw new ErreurCoach("Le coach IA est très sollicité, réessayez dans quelques minutes", 503);
+    }
+    throw new ErreurCoach("Le coach IA est indisponible pour le moment", 502);
+  }
+  return r;
+}
+
+async function appelerClaude(d: Demande): Promise<Reponse> {
+  const r = await requete(
+    "https://api.anthropic.com/v1/messages",
+    { "x-api-key": CLE_CLAUDE!, "anthropic-version": "2023-06-01" },
+    {
+      model: MODELE,
+      max_tokens: 8000,
+      system: d.system,
+      tools: [d.outil],
+      tool_choice: d.forcer ? { type: "tool", name: d.outil.name } : { type: "auto" },
+      messages: d.messages,
+    },
+  );
+  const blocs = (await r.json()).content as Array<
+    { type: "text"; text: string } | { type: "tool_use"; input: Record<string, unknown> }
+  >;
+  return {
+    texte: blocs.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("\n").trim(),
+    programme: blocs.flatMap((b) => (b.type === "tool_use" ? [b.input] : []))[0],
+  };
+}
+
+async function appelerGemini(d: Demande): Promise<Reponse> {
+  const r = await requete(
+    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(MODELE)}:generateContent`,
+    { "x-goog-api-key": CLE_GEMINI! },
+    {
+      systemInstruction: { parts: [{ text: d.system }] },
+      contents: d.messages.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] })),
+      tools: [{
+        functionDeclarations: [{ name: d.outil.name, description: d.outil.description, parameters: d.outil.input_schema }],
+      }],
+      toolConfig: {
+        functionCallingConfig: d.forcer ? { mode: "ANY", allowedFunctionNames: [d.outil.name] } : { mode: "AUTO" },
+      },
+      generationConfig: { maxOutputTokens: 8192 },
+    },
+  );
+  const data = await r.json();
+  const candidat = data.candidates?.[0];
+  if (!candidat?.content?.parts) {
+    console.error("gemini sans contenu", JSON.stringify(data).slice(0, 2000));
+    throw new ErreurCoach("Le coach IA n'a pas pu répondre à cette demande, reformulez-la", 502);
+  }
+  const parts = candidat.content.parts as Array<
+    { text?: string; thought?: boolean; functionCall?: { name: string; args: Record<string, unknown> } }
+  >;
+  return {
+    texte: parts.flatMap((p) => (p.text && !p.thought ? [p.text] : [])).join("\n").trim(),
+    programme: parts.find((p) => p.functionCall)?.functionCall?.args,
+  };
+}
+
+const appelerIA = (d: Demande) => (FOURNISSEUR === "gemini" ? appelerGemini(d) : appelerClaude(d));
 
 /** Vérifie et nettoie le programme renvoyé par Claude */
 function validerProgramme(p: Record<string, unknown> | undefined): Record<string, unknown> {
@@ -256,18 +318,16 @@ async function generer(membreId: string, etat: Record<string, unknown>, brut: Re
   const q = lireQuestionnaire(brut);
   if (typeof q === "string") throw new ErreurCoach(q);
 
-  const contenu = await appelerClaude({
-    max_tokens: 8000,
+  const r = await appelerIA({
     system: await consignes(),
-    tools: [OUTIL_ENREGISTRER],
-    tool_choice: { type: "tool", name: OUTIL_ENREGISTRER.name },
+    outil: OUTIL_ENREGISTRER,
+    forcer: true,
     messages: [{
       role: "user",
       content: `Crée mon programme d'entraînement à partir de mes réponses :\n\n${decrireQuestionnaire(q)}`,
     }],
   });
-  const outil = contenu.find((b) => b.type === "tool_use") as Extract<Bloc, { type: "tool_use" }> | undefined;
-  const programme = validerProgramme(outil?.input);
+  const programme = validerProgramme(r.programme);
 
   // L'ancien programme (et sa conversation) reste en historique, désactivé
   await admin.from("programmes_ia").update({ actif: false }).eq("membre_id", membreId).eq("actif", true);
@@ -304,7 +364,7 @@ async function discuter(membreId: string, etat: Record<string, unknown>, brut: u
     .eq("programme_id", prog.id)
     .order("created_at", { ascending: false })
     .limit(HISTORIQUE_MAX);
-  const messages = (historique ?? []).reverse().map((m) => ({ role: m.role, content: m.contenu }));
+  const messages: Message[] = (historique ?? []).reverse().map((m) => ({ role: m.role, content: m.contenu }));
   // L'API attend une conversation qui commence par le membre
   while (messages.length && messages[0].role !== "user") messages.shift();
   messages.push({ role: "user", content: message });
@@ -320,12 +380,11 @@ ${JSON.stringify(prog.programme)}
 Réponds à ses questions sur ce programme, l'exécution des exercices, la récupération et la motivation.
 S'il demande un changement concret, utilise l'outil modifier_programme avec le programme complet mis à jour, et explique en une ou deux phrases ce que tu as changé.`;
 
-  const contenu = await appelerClaude({ max_tokens: 8000, system, tools: [OUTIL_MODIFIER], messages });
+  const r = await appelerIA({ system, outil: OUTIL_MODIFIER, forcer: false, messages });
 
   let modifie = false;
-  const outil = contenu.find((b) => b.type === "tool_use") as Extract<Bloc, { type: "tool_use" }> | undefined;
-  if (outil) {
-    const programme = validerProgramme(outil.input);
+  if (r.programme) {
+    const programme = validerProgramme(r.programme);
     const { error } = await admin
       .from("programmes_ia")
       .update({ programme, updated_at: new Date().toISOString() })
@@ -333,11 +392,7 @@ S'il demande un changement concret, utilise l'outil modifier_programme avec le p
     if (error) throw new ErreurCoach("Mise à jour du programme impossible, réessayez", 500);
     modifie = true;
   }
-  const reponse = contenu
-    .filter((b) => b.type === "text")
-    .map((b) => (b as { text: string }).text)
-    .join("\n")
-    .trim() || (modifie ? "C'est fait, ton programme est mis à jour." : "Je n'ai pas bien compris, peux-tu reformuler ?");
+  const reponse = r.texte || (modifie ? "C'est fait, ton programme est mis à jour." : "Je n'ai pas bien compris, peux-tu reformuler ?");
 
   // Les deux messages sont enregistrés ensemble, une fois la réponse obtenue
   await admin.from("messages_coach_ia").insert([
@@ -352,7 +407,7 @@ S'il demande un changement concret, utilise l'outil modifier_programme avec le p
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Méthode non autorisée" }, 405);
-  if (!CLE_API) return json({ error: "Le coach IA n'est pas encore configuré" }, 503);
+  if (!CONFIGURE) return json({ error: "Le coach IA n'est pas encore configuré" }, 503);
 
   // Le jeton est vérifié ici (verify_jwt désactivé : compatible avec les clés de signature récentes)
   const jeton = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
