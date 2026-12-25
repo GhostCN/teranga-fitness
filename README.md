@@ -125,7 +125,7 @@ En local : mettre les mêmes variables dans `supabase/functions/.env`.
 ./lancer.sh app local      # app sur la base locale (données fictives)
 ./lancer.sh app prod       # app sur la vraie base (mode release)
 ./lancer.sh web local      # app dans Chrome
-./lancer.sh bo prod        # back-office sur http://localhost:8093
+./lancer.sh bo prod        # back-office sur http://localhost:8093  (bo local : port 8094)
 ```
 
 Des options Flutter peuvent suivre, par exemple `-d <appareil>` pour choisir le téléphone. En `local`, le script démarre Docker et la base si besoin, et ouvre l'accès à la base pour un Android branché en USB. Un iPhone physique ne peut pas joindre la base locale : utiliser `prod` ou le simulateur.
@@ -185,7 +185,7 @@ fvm flutter run --dart-define-from-file=env.local.json
 
 Connexion par numéro de téléphone en local : lancer aussi `supabase functions serve` (fonction `connexion`).
 
-Back-office en local : créer `backoffice/assets/config1.js` avec `http://127.0.0.1:55421`, puis `cd backoffice && python3 -m http.server 8093` et ouvrir http://localhost:8093.
+Back-office en local : créer `backoffice/assets/config1.js` avec `http://127.0.0.1:55421`, puis `cd backoffice && python3 -m http.server 8094` et ouvrir http://localhost:8094.
 
 ## Mise en production
 

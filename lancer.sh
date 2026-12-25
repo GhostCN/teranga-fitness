@@ -50,12 +50,14 @@ case "$CIBLE" in
   bo)
     if [ "$BASE" = prod ]; then
       ./backoffice/preparer.sh >/dev/null
-      DOSSIER=build/backoffice
+      DOSSIER=build/backoffice; PORT=8093
     else
-      DOSSIER=backoffice # index.html charge assets/config1.js (base locale)
+      # index.html charge assets/config1.js (base locale). Port différent de prod : sinon le
+      # navigateur ressort de son cache la page de l'autre base
+      DOSSIER=backoffice; PORT=8094
     fi
-    echo "Back-office : http://localhost:8093  (Ctrl+C pour arrêter)"
-    (sleep 1 && open http://localhost:8093) &
-    cd "$DOSSIER" && python3 -m http.server 8093 ;;
+    echo "Back-office : http://localhost:$PORT  (Ctrl+C pour arrêter)"
+    (sleep 1 && open http://localhost:$PORT) &
+    cd "$DOSSIER" && python3 -m http.server $PORT ;;
   *) grep '^#' "$0" | sed '1d; s/^# \{0,1\}//'; exit 1 ;;
 esac
